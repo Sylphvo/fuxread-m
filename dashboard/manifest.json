@@ -1,16 +1,16 @@
 {
-  "name": "Fux Manager",
-  "short_name": "Fux Manager",
-  "description": "Fux Manager - trợ lý AI cá nhân báo cáo kinh doanh và cuộc sống",
-  "id": "/",
+  "name": "FuxRead-M",
+  "short_name": "FuxRead-M",
+  "description": "Self-hosted AI Agent & Second Brain Workspace with Harbor UI",
   "start_url": "/",
-  "scope": "/",
   "display": "standalone",
-  "orientation": "any",
-  "background_color": "#0e0e16",
-  "theme_color": "#0e0e16",
+  "background_color": "#111214",
+  "theme_color": "#111214",
   "icons": [
-    { "src": "/static/icon-192.png?v=3", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/static/icon-512.png?v=3", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "/static/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
   ]
 }

@@ -1342,15 +1342,171 @@ html[data-theme="light"] .hb-col { background: var(--bg-surface); }
 .hb-graph-canvas-wrap {
   position: relative;
   flex: 1;
-  min-height: 420px;
-  background: radial-gradient(circle at 50% 45%, rgba(99, 132, 255, 0.06), transparent 65%), var(--bg-canvas);
+  min-height: 460px;
+  background: radial-gradient(ellipse at 50% 45%, #120d26 0%, #08070f 58%, #040409 100%);
   overflow: hidden;
+  user-select: none;
+}
+[data-theme="light"] .hb-graph-canvas-wrap {
+  background: radial-gradient(ellipse at 50% 45%, #eef2ff 0%, #f8fafc 65%, #f1f5f9 100%);
 }
 .hb-graph-canvas-wrap canvas {
   width: 100%;
   height: 100%;
   display: block;
+  cursor: grab;
 }
+.hb-graph-canvas-wrap canvas:active { cursor: grabbing; }
+
+.hb-graph-float-tools {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 4;
+}
+.hb-graph-circle-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(167, 139, 250, 0.28);
+  background: rgba(15, 16, 28, 0.78);
+  color: #cbd5e1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: all 0.16s ease;
+}
+.hb-graph-circle-btn:hover {
+  border-color: rgba(167, 139, 250, 0.7);
+  color: #fff;
+  background: rgba(30, 27, 56, 0.9);
+}
+.hb-graph-circle-btn.active {
+  border-color: #a78bfa;
+  color: #e9d5ff;
+  box-shadow: 0 0 14px rgba(139, 92, 246, 0.45);
+}
+[data-theme="light"] .hb-graph-circle-btn {
+  background: rgba(255, 255, 255, 0.88);
+  color: #334155;
+  border-color: rgba(99, 102, 241, 0.25);
+}
+
+.hb-graph-hud {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  z-index: 4;
+  pointer-events: none;
+}
+.hb-graph-hud-status {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: rgba(226, 232, 240, 0.76);
+  text-shadow: 0 0 16px rgba(139, 92, 246, 0.55);
+}
+[data-theme="light"] .hb-graph-hud-status {
+  color: #475569;
+  text-shadow: none;
+}
+.hb-graph-hud-pill {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(12, 13, 22, 0.82);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+[data-theme="light"] .hb-graph-hud-pill {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(148, 163, 184, 0.35);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+.hb-graph-hud-cell {
+  min-width: 96px;
+  padding: 10px 18px;
+  text-align: center;
+  border-right: 1px solid rgba(148, 163, 184, 0.14);
+}
+.hb-graph-hud-cell:last-child { border-right: none; }
+.hb-graph-hud-num {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #f8fafc;
+}
+[data-theme="light"] .hb-graph-hud-num { color: #0f172a; }
+.hb-graph-hud-lbl {
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: rgba(148, 163, 184, 0.85);
+}
+
+.hb-graph-tooltip {
+  position: absolute;
+  pointer-events: none;
+  z-index: 6;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: rgba(15, 16, 26, 0.94);
+  border: 1px solid rgba(167, 139, 250, 0.4);
+  color: #f1f5f9;
+  font-size: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  max-width: 260px;
+  white-space: nowrap;
+}
+
+.hb-vault-mode-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+.hb-vault-mode-btn {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.hb-vault-mode-btn.active {
+  background: rgba(238, 103, 46, 0.16);
+  border-color: rgba(238, 103, 46, 0.55);
+  color: #fb923c;
+  font-weight: 600;
+}
+.hb-vault-icon-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.hb-vault-icon-btn:hover { background: var(--bg-hover); color: var(--text); }
 
 /* ---------- Terminal ---------- */
 .hb-terminal {

@@ -36,14 +36,26 @@ def _connected_id():
 
 
 def _check():
+    try:
+        import creator_studio as _cs
+        if (_cs.get_account("facebook_pages") or {}).get("access_token"):
+            return None
+    except Exception:
+        pass
     if not _connected_id():
-        return ("Chưa kết nối Facebook Trang. Vào trang Kết nối, chọn 'Facebook Trang (tự tạo app - "
-                "Graph API)', làm theo hướng dẫn tạo Facebook App rồi đăng nhập (nhớ tick chọn Trang). "
+        return ("Chưa kết nối Facebook Trang. Vào mục 'Facebook Fanpage' hoặc trang Kết nối để đăng nhập Facebook OAuth (nhớ tick chọn Trang). "
                 "Sau đó gọi lại tool này.")
     return None
 
 
 async def _token():
+    try:
+        import creator_studio as _cs
+        fb_acc = _cs.get_account("facebook_pages") or {}
+        if fb_acc.get("access_token"):
+            return str(fb_acc["access_token"]).strip()
+    except Exception:
+        pass
     import oauth_mcp
     cid = _connected_id()
     if not cid:

@@ -48,11 +48,17 @@ def _creds() -> Dict[str, str]:
             sec = mcp_store.connection_secrets(cid) or {}
         except Exception:
             sec = {}
+    cs_acc: Dict[str, Any] = {}
+    try:
+        import creator_studio as _cs
+        cs_acc = _cs.get_account("youtube") or {}
+    except Exception:
+        cs_acc = {}
     return {
-        "client_id": str(sec.get("client_id") or os.getenv("YT_CLIENT_ID", "")).strip(),
-        "client_secret": str(sec.get("client_secret") or os.getenv("YT_CLIENT_SECRET", "")).strip(),
-        "refresh_token": str(sec.get("refresh_token") or os.getenv("YT_REFRESH_TOKEN", "")).strip(),
-        "access_token": str(sec.get("access_token") or os.getenv("YT_ACCESS_TOKEN", "")).strip(),
+        "client_id": str(cs_acc.get("client_id") or sec.get("client_id") or os.getenv("YT_CLIENT_ID", "")).strip(),
+        "client_secret": str(cs_acc.get("client_secret") or sec.get("client_secret") or os.getenv("YT_CLIENT_SECRET", "")).strip(),
+        "refresh_token": str(cs_acc.get("refresh_token") or sec.get("refresh_token") or os.getenv("YT_REFRESH_TOKEN", "")).strip(),
+        "access_token": str(cs_acc.get("access_token") or sec.get("access_token") or os.getenv("YT_ACCESS_TOKEN", "")).strip(),
     }
 
 

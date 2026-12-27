@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>FuxRead-M FB Sync</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 365px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f1117;
+      color: #e6eaf2;
+      padding: 13px;
+      font-size: 12.5px;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .brand { font-weight: 700; font-size: 14px; color: #fff; }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(99, 132, 255, 0.18);
+      color: #8aa5ff;
+      border: 1px solid rgba(99, 132, 255, 0.35);
+    }
+    .card {
+      background: #171a23;
+      border: 1px solid #262b38;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 9px;
+    }
+    .card-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: #9ba5b8;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+    label {
+      display: block;
+      font-size: 11.5px;
+      color: #a6b0c3;
+      margin: 5px 0 3px;
+    }
+    input, select {
+      width: 100%;
+      background: #0f1117;
+      border: 1px solid #2c3242;
+      color: #e6eaf2;
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: #6384ff; }
+    .chk {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 7px;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+    .chk input { width: auto; margin: 0; }
+    .row { display: flex; gap: 6px; margin-top: 8px; }
+    button {
+      cursor: pointer;
+      border: 1px solid #2e3547;
+      background: #1e2330;
+      color: #e6eaf2;
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 12px;
+      font-weight: 500;
+      flex: 1;
+    }
+    button:hover { background: #262c3d; }
+    button.primary {
+      background: #4f6ef7;
+      border-color: #4f6ef7;
+      color: #fff;
+    }
+    button.primary:hover { background: #415ee0; }
+    button.green {
+      background: #16a34a;
+      border-color: #16a34a;
+      color: #fff;
+    }
+    button.green:hover { background: #15803d; }
+    button.danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #f87171;
+      flex: 0 0 auto;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .status {
+      font-size: 11.5px;
+      line-height: 1.45;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #12151e;
+      border: 1px solid #242938;
+      color: #cbd5e1;
+      white-space: pre-line;
+      min-height: 36px;
+    }
+    .status.ok { border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
+    .status.err { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .meta-line { font-size: 11px; color: #8b95a7; margin-top: 5px; }
+    .links {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 7px;
+      font-size: 11.5px;
+    }
+    a { color: #8aa5ff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <div class="brand">FuxRead-M FB Sync</div>
+    <span class="badge">v1.2 · Auto-Bg</span>
+  </div>
+
+  <div class="card">
+    <div class="card-title">1. Kết nối FuxRead-M</div>
+    <label for="serverUrl">Server URL</label>
+    <input id="serverUrl" type="text" placeholder="http://localhost:7788" />
+    <label for="syncToken">Sync Token</label>
+    <input id="syncToken" type="password" placeholder="Dán Sync Token..." />
+    <div class="row">
+      <button id="savePingBtn" type="button">Lưu &amp; Kiểm tra</button>
+    </div>
+    <label class="chk">
+      <input id="autoCapture" type="checkbox" checked />
+      <span>Tự động bắt Real-time khi bấm Share / Lưu</span>
+    </label>
+    <label class="chk">
+      <input id="autoScrollSync" type="checkbox" checked />
+      <span>Tự gom liên tục khi tôi cuộn trang cá nhân / Đã lưu</span>
+    </label>
+  </div>
+
+  <div class="card">
+    <div class="card-title">2. Tự động quét ngầm (không cần mở tab FB)</div>
+    <label for="bgInterval">Lịch tự quét ngầm (trang cá nhân + Đã lưu)</label>
+    <select id="bgInterval">
+      <option value="0">Tắt quét định kỳ</option>
+      <option value="15" selected>Mỗi 15 phút (Mặc định)</option>
+      <option value="30">Mỗi 30 phút</option>
+      <option value="60">Mỗi 1 giờ</option>
+      <option value="180">Mỗi 3 giờ</option>
+    </select>
+    <label class="chk">
+      <input id="bgIncludeAll" type="checkbox" />
+      <span>Lấy tất cả bài trên trang cá nhân (không lọc bỏ status)</span>
+    </label>
+    <div class="row">
+      <button id="bgScanNowBtn" class="green" type="button">⚡ Quét ngầm ngay (không cần mở FB)</button>
+    </div>
+    <div id="bgLastMeta" class="meta-line"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">3. Hoặc quét thủ công tab FB đang mở</div>
+    <select id="mode">
+      <option value="auto">Tự động nhận diện (Saved / Shared)</option>
+      <option value="shared">Bài đã Share trên trang cá nhân</option>
+      <option value="all_profile">Tất cả bài trên trang cá nhân</option>
+      <option value="saved">Bài đã Lưu (facebook.com/saved)</option>
+    </select>
+    <div class="row" style="margin-top:6px">
+      <select id="rounds" style="flex:1">
+        <option value="0">Không cuộn</option>
+        <option value="5" selected>Cuộn 5 lượt</option>
+        <option value="12">Cuộn 12 lượt</option>
+        <option value="25">Cuộn 25 lượt</option>
+      </select>
+      <input id="collection" type="text" placeholder="Bộ sưu tập (tuỳ chọn)" style="flex:1" />
+    </div>
+    <div class="row">
+      <button id="syncBtn" class="primary" type="button">Quét tab đang mở</button>
+      <button id="stopBtn" class="danger" type="button" style="display:none">Dừng</button>
+    </div>
+  </div>
+
+  <div id="status" class="status">Bấm "⚡ Quét ngầm ngay" để tự quét cả bài Đã Share &amp; Đã Lưu mà không cần tự mở Facebook!</div>
+
+  <div class="links">
+    <a id="openSavedLink" href="#">Mở FB Đã lưu ↗</a>
+    <a id="openAppLink" href="#">Mở FuxRead-M ↗</a>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

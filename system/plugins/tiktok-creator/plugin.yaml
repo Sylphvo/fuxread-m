@@ -1,0 +1,15 @@
+name: TikTok Đăng Video (Content Posting API v2)
+name_en: "TikTok Video Upload (Content Posting API v2)"
+slug: tiktok-creator
+version: 1.0.0
+description: Xem hồ sơ kênh TikTok, liệt kê video gần đây, đăng video lên TikTok (dạng Nháp Hộp thư để gắn giỏ hàng Affiliate hoặc Đăng thẳng công khai) và kiểm tra trạng thái xử lý video qua TikTok API v2. Dùng tài khoản đã đăng nhập trong YouTube & TikTok Studio.
+description_en: "Inspect TikTok Creator profile, list recent videos, upload videos to TikTok (Inbox Draft or Direct Post) and check publish status via TikTok API v2. Uses the account signed in via YouTube & TikTok Studio."
+author: FuxRead-M (bundled)
+enabled: true
+min_mode: full
+tools:
+  - tiktok_creator_profile
+  - tiktok_creator_videos
+  - tiktok_upload_video
+  - tiktok_publish_status
+hooks: []

@@ -2,6 +2,19 @@
   "format_version": 1,
   "announcements": [
     {
+      "id": "fuxread-m-v1-0-0-production",
+      "kind": "release",
+      "title": "FuxRead-M v1.0.0 — Ra mắt bản Production",
+      "summary": "Bổ sung tab Facebook Fanpage kiếm tiền, kho FB Đã lưu & Share + Chrome Extension tự động quét 15 phút/lần, YouTube Studio, TikTok & Affiliate, Shopee và chế độ song ngữ thuần VI/EN.",
+      "body": "Bản phát hành v1.0.0 hoàn thiện hệ sinh thái sáng tạo nội dung & quản trị tri thức: kết nối trực tiếp Meta Graph API v25.0 cho Fanpage kèm tự động First Comment chèn link Affiliate/GitHub, chuyển bài 1-click từ kho FB cá nhân, tối ưu Đồ thị tri thức Second Brain và chuyển menu siêu mượt không reload.",
+      "published_at": "2026-12-27",
+      "priority": "high",
+      "cta": {
+        "label": "Mở Facebook Fanpage →",
+        "action": "fanpage"
+      }
+    },
+    {
       "id": "community-notification-inbox-launch",
       "kind": "community",
       "title": "Hộp thư Thông báo đã sẵn sàng",

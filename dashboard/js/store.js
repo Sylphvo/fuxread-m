@@ -6,6 +6,7 @@ export const store = {
   subtab: 'board',
   theme: localStorage.getItem('fuxread.theme') || 'dark',
   lang: localStorage.getItem('fuxread.lang') || 'vi',
+  translateContent: localStorage.getItem('fuxread.translateContent') === '1',
   sidebarCollapsed: localStorage.getItem('fuxread.sidebar') === '1',
   activeBrain: 'default',
   brains: [],

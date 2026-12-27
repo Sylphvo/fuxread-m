@@ -210,7 +210,16 @@ _AUTH_PUBLIC_EXACT = ("/", "/favicon.ico", "/auth/status", "/auth/login", "/auth
                       # /whatsapp/webhook: Meta calls it with no cookie. GET is the setup
                       # handshake (verify token), POST must carry a valid X-Hub-Signature-256
                       # under a known app secret, checked in the route itself.
-                      "/whatsapp/webhook")
+                      "/whatsapp/webhook",
+                      # /fb-personal/ext-*: Chrome Extension sync endpoints authenticated strictly
+                      # via X-FB-Sync-Token (no session cookie).
+                      "/fb-personal/ext-ping", "/fb-personal/ext-sync",
+                      # /creator/*/oauth/callback: OAuth2 browser redirects from Google / TikTok / TikTok Shop / Shopee / Facebook
+                      "/creator/youtube/oauth/callback",
+                      "/creator/tiktok/oauth/callback",
+                      "/creator/tiktok-affiliate/oauth/callback",
+                      "/creator/shopee/oauth/callback",
+                      "/creator/facebook/oauth/callback")
 # Endpoint CHỈ-LOCALHOST: agent (Claude CLI chạy cùng máy/container) curl được mà không cần
 # cookie đăng nhập; request từ ngoài (qua Traefik/Caddy/LAN) đến từ IP khác loopback → vẫn bị chặn.
 # /reminders/cancel đi cùng nhóm với /reminders (TẠO nhắc): huỷ là thao tác YẾU HƠN tạo, nên
@@ -254,6 +263,8 @@ async def _csrf_guard(request: Request, call_next):
     # lõi GỠ cookie khỏi request trước khi giao cho plugin ở những đường này - không có gì để
     # mượn. Chặn nhầm thì máy chủ bên ngoài (OpenAI đổi token, webhook) không gọi vào được.
     _dr = duong_dan_router(request)
+    if _dr in ("/fb-personal/ext-ping", "/fb-personal/ext-sync"):
+        return await call_next(request)
     if ((_dr.startswith("/ext/") or _dr.startswith("/.well-known/"))
             and plugins_host.http_khong_cookie(_dr, request.method)):
         return await call_next(request)
@@ -1213,32 +1224,44 @@ async def app_version():
     return {"version": _app_version() or "0", "assets": _asset_fps(html)}
 
 
-def _render_dashboard_html(filename: str) -> HTMLResponse:
-    target = DASHBOARD_PATH / filename
-    if not target.exists():
-        target = DASHBOARD_PATH / "index.html"
-    html = target.read_text(encoding="utf-8")
+@app.get("/")
+async def root():
+    html = (DASHBOARD_PATH / "index.html").read_text(encoding="utf-8")
+    # Ép khoá cache của MỌI file .js/.css theo phiên bản app. Trước đây mỗi file có ?v=NN
+    # gõ tay, và suốt hàng chục bản không ai nhớ tăng console.js?v=72 nên trình duyệt cứ
+    # dùng console.js CŨ trong cache - máy chủ cập nhật thật mà giao diện đóng băng, mọi
+    # sửa đổi frontend trở nên vô hình. Gắn phiên bản vào đây thì mỗi lần bump là tự bể cache.
     ver = _app_version() or "0"
+    # Vân tay tính TRƯỚC khi đổi `?v=` - regex tìm theo `?v=` nên thứ tự này bắt buộc.
     fps = _asset_fps(html)
+    # Khoá cache theo VÂN TAY TỪNG FILE, không theo số phiên bản chung.
+    #
+    # Trước đây mọi file mang `?v=<phiên bản app>`, nên bump VERSION là 42 URL đổi MỘT LƯỢT
+    # dù phần lớn file không hề sửa. Cộng với `max-age=31536000, immutable` ở middleware trên,
+    # mỗi bản cập nhật bắt trình duyệt tải lại trọn bộ tài sản tĩnh - đúng câu người dùng báo
+    # 06/09: "update Javis xong nó load vào chậm". Sửa một dòng lỗi chính tả trong console.js
+    # không có lý do gì bắt tải lại cả graph.js lẫn lucide-icons.js.
+    #
+    # `fps` ngay dòng trên đã có sẵn crc32 từng file (dùng cho freshness.js), nên đổi khoá
+    # sang nó là miễn phí. File nào thật sự đổi mới đổi URL; file không đổi giữ nguyên cache.
+    # Rơi về `ver` khi không băm được (file lạ, lỗi đọc) - thà bể cache còn hơn phục vụ đồ cũ.
     html = re.sub(r'(/static/([\w./-]+\.(?:js|css)))\?v=[\w.]+',
                   lambda m: m.group(1) + "?v=" + (fps.get(m.group(2)) or ver), html)
+    # /brand-logo cũng phải bể cache theo phiên bản. Nó KHÔNG nằm dưới /static nên không lọt
+    # vào regex trên, và nó được phục vụ kèm max-age=60 - nghĩa là đổi logo mặc định trong
+    # một bản cập nhật xong người dùng vẫn thấy logo cũ cho tới khi tự bấm Ctrl+Shift+R.
+    # Con số `?v=` trong index.html trước đây gõ tay, và đúng như mọi con số gõ tay khác,
+    # nó đứng yên ở 5 qua hàng chục bản.
     html = html.replace("/brand-logo?v=5", "/brand-logo?v=" + ver).replace(
         'src="/brand-logo"', 'src="/brand-logo?v=' + ver + '"')
+    # Nhúng phiên bản + vân tay vào chính trang. index.html luôn tải mới (no-store) nên khối
+    # này LUÔN đúng, kể cả khi mọi file JS quanh nó đã cũ - đó chính là điểm tựa để
+    # freshness.js phát hiện ra chuyện đó.
     moc = ('<script id="javis-fresh" type="application/json">'
            + json.dumps({"version": ver, "assets": fps}, ensure_ascii=False)
            + "</script>\n</head>")
     html = html.replace("</head>", moc, 1)
     return HTMLResponse(html, headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
-
-
-@app.get("/")
-async def root():
-    return _render_dashboard_html("harbor.html")
-
-
-@app.get("/classic")
-async def classic_dashboard():
-    return _render_dashboard_html("index.html")
 
 
 @app.post("/stop")
@@ -20314,6 +20337,24 @@ conversations_routes.register(app, conversations_routes.ConversationsDeps(
 # đường chat gọi `coding_store.cwd_cua_phien` để biết engine phải chạy ở thư mục nào.
 import routes.coding as coding_routes   # noqa: E402
 coding_routes.register(app, coding_routes.CodingDeps(brain_keys=_brain_keys))
+
+# Module Facebook cá nhân: lọc bài đã lưu (Saved) & đã chia sẻ (Shared) từ Export ZIP/JSON
+# hoặc Chrome Extension đồng bộ bằng sync token riêng.
+import routes.fb_personal as fb_personal_routes   # noqa: E402
+fb_personal_routes.register(app, fb_personal_routes.FbPersonalDeps(
+    co_phien=lambda r: (not cfgmod.gate_active()) or cfgmod.valid_session(r.cookies.get("javis_session", "")),
+))
+
+# Module Creator Studio: YouTube (OAuth2, upload/quản lý video/bình luận/playlist),
+# TikTok Creator (OAuth2, đăng video nháp/trực tiếp) & TikTok Affiliate kiếm tiền.
+import routes.creator_studio as creator_studio_routes   # noqa: E402
+creator_studio_routes.register(app, creator_studio_routes.CreatorStudioDeps(
+    co_phien=lambda r: (not cfgmod.gate_active()) or cfgmod.valid_session(r.cookies.get("javis_session", "")),
+))
+
+# Dịch thuật UI & tùy chọn dịch nội dung VI <-> EN (có cache SQLite)
+import routes.i18n as i18n_routes   # noqa: E402
+i18n_routes.register(app)
 
 
 @app.post("/telegram/test")

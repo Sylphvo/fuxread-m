@@ -1,17 +1,22 @@
 // FuxRead-M — Harbor Application Shell, Navigation, Command Palette & Live Sync
-import { api } from './api.js?v=2';
-import { icon } from './icons.js?v=3';
-import { store, esc, toast, openModal, closeModal } from './store.js';
+import { api } from './api.js?v=9';
+import { icon } from './icons.js?v=7';
+import { store, esc, toast, openModal, closeModal, onStore } from './store.js';
+import { initI18nObserver, setLanguage, setTranslateContent, getLang, isTranslateContentOn, scheduleI18n, applyI18n, t } from './i18n.js?v=3';
 
 import { renderHome } from './views/home.js?v=2';
 import { renderChat } from './views/chat.js?v=2';
 import { renderTasks } from './views/tasks.js';
-import { renderBrain } from './views/brain.js';
+import { renderBrain } from './views/brain.js?v=3';
 import { renderModels } from './views/models.js?v=2';
 import { renderStudio } from './views/studio.js';
 import { renderHub } from './views/hub.js?v=2';
 import { renderGuides } from './views/guides.js?v=1';
-import { renderSettings } from './views/settings.js';
+import { renderFbPersonal } from './views/fb_personal.js?v=7';
+import { renderFanpage } from './views/fanpage.js?v=1';
+import { renderYouTubeStudio, renderTikTokStudio } from './views/creator.js?v=3';
+import { renderShopee } from './views/shopee.js?v=2';
+import { renderSettings } from './views/settings.js?v=2';
 
 const ROUTES = {
   home: { title: 'Home', crumb: ['Home'], render: renderHome },
@@ -20,6 +25,12 @@ const ROUTES = {
   board: { title: 'Kanban Board', crumb: ['Brains', 'Kanban Board'], render: (el) => renderTasks(el, 'board') },
   timeline: { title: 'Timeline', crumb: ['Workspace', 'Timeline'], render: (el) => renderTasks(el, 'timeline') },
   brain: { title: 'Second Brain', crumb: ['Brains', 'Vault & Graph'], flush: true, render: renderBrain },
+  'fb-personal': { title: 'FB Đã lưu & Share', crumb: ['Personal', 'FB Đã lưu & Share'], render: renderFbPersonal },
+  fanpage: { title: 'Facebook Fanpage', crumb: ['Personal', 'Facebook Fanpage'], render: renderFanpage },
+  youtube: { title: 'YouTube Studio', crumb: ['Personal', 'YouTube Studio'], render: renderYouTubeStudio },
+  tiktok: { title: 'TikTok & Affiliate', crumb: ['Personal', 'TikTok & Affiliate'], render: renderTikTokStudio },
+  shopee: { title: 'Shopee Seller & Affiliate', crumb: ['Personal', 'Shopee'], render: renderShopee },
+  creator: { title: 'YouTube Studio', crumb: ['Personal', 'YouTube Studio'], render: renderYouTubeStudio },
   models: { title: 'AI Models', crumb: ['Workspace', '12 AI Providers'], render: renderModels },
   studio: { title: 'Agents & Workflows', crumb: ['Workspace', 'Agents & Workflows'], render: renderStudio },
   schedules: { title: 'Loops & Schedules', crumb: ['Workspace', 'Schedules'], render: (el) => renderStudio(el, 'schedules') },
@@ -32,24 +43,53 @@ const ROUTES = {
 
 export function navigate(route, opts = {}) {
   if (!ROUTES[route]) route = 'home';
+  if (route === store.route && !opts.force && !opts.subtab) {
+    closeMobileNav();
+    return;
+  }
   store.route = route;
   if (opts.subtab) store.subtab = opts.subtab;
   if (location.hash !== `#${route}`) {
     history.replaceState(null, '', `#${route}`);
   }
   closeMobileNav();
-  renderSidebar();
+  updateSidebarActive();
   renderTopbar();
-  renderMobileNav();
+  updateMobileActive();
   renderCurrentView();
+}
+
+function updateSidebarActive() {
+  const nav = document.getElementById('sidebarNav');
+  if (!nav || !nav.children.length) {
+    renderSidebar();
+    return;
+  }
+  nav.querySelectorAll('[data-route]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.route === store.route);
+  });
+  nav.querySelectorAll('[data-brain-open]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.brainOpen === store.activeBrain && store.route === 'brain');
+  });
+}
+
+function updateMobileActive() {
+  const mnav = document.getElementById('mobileNav');
+  if (!mnav || !mnav.children.length) {
+    renderMobileNav();
+    return;
+  }
+  mnav.querySelectorAll('[data-mroute]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.mroute === store.route);
+  });
 }
 
 function renderCurrentView() {
   const root = document.getElementById('viewRoot');
   const def = ROUTES[store.route] || ROUTES.home;
   root.classList.toggle('flush', Boolean(def.flush));
-  root.innerHTML = '';
   def.render(root, { navigate, refreshData });
+  applyI18n(root);
 }
 
 function renderTopbar() {
@@ -58,13 +98,21 @@ function renderTopbar() {
   bc.innerHTML = def.crumb
     .map((c, idx) =>
       idx === def.crumb.length - 1
-        ? `<span class="crumb-current">${esc(c)}</span>`
-        : `<span>${esc(c)}</span><span class="crumb-sep">›</span>`
+        ? `<span class="crumb-current">${esc(t(c, c))}</span>`
+        : `<span>${esc(t(c, c))}</span><span class="crumb-sep">›</span>`
     )
     .join('');
+  applyI18n(bc);
 
   const themeBtn = document.getElementById('themeBtn');
   themeBtn.innerHTML = icon(store.theme === 'dark' ? 'sun' : 'moon', 17);
+
+  const langBtn = document.getElementById('langBtn');
+  if (langBtn) {
+    const lg = getLang();
+    const tc = isTranslateContentOn();
+    langBtn.innerHTML = `${icon('globe', 14)}<span data-i18n-skip style="font-weight:600;font-size:12px">${lg === 'en' ? 'EN' : 'VI'}</span>${tc ? `<span data-i18n-skip style="width:6px;height:6px;border-radius:50%;background:var(--green)"></span>` : ''}`;
+  }
 
   const badge = document.getElementById('notiBadge');
   const unread = (store.notifications || []).filter((n) => !n.read).length + (store.inbox || []).filter((i) => !i.read).length;
@@ -97,6 +145,11 @@ function renderSidebar() {
       ${item('chat', 'chat', 'Chat & Voice', store.sessions.length || null, 'blue')}
       ${item('tasks', 'checkCircle', 'My Tasks', openTasks || null)}
       ${item('brain', 'brain', 'Second Brain')}
+      ${item('fb-personal', 'bookmark', 'FB Đã lưu & Share')}
+      ${item('fanpage', 'share', 'Facebook Fanpage')}
+      ${item('youtube', 'video', 'YouTube Studio')}
+      ${item('tiktok', 'dollar', 'TikTok & Affiliate')}
+      ${item('shopee', 'shoppingBag', 'Shopee')}
       ${item('chatbots', 'inbox', 'Omnichannel Inbox', unreadNoti || null)}
     </div>
 
@@ -125,7 +178,7 @@ function renderSidebar() {
           return `
             <button type="button" class="hb-nav-item ${isCur && store.route === 'brain' ? 'active' : ''}" data-brain-open="${esc(bName)}">
               ${icon('globe', 15)}
-              <span class="hb-nav-label">${esc(bName)}</span>
+              <span class="hb-nav-label" data-i18n-skip>${esc(bName)}</span>
             </button>
             ${
               isCur
@@ -146,6 +199,7 @@ function renderSidebar() {
   nav.querySelectorAll('[data-route]').forEach((btn) => {
     btn.addEventListener('click', () => navigate(btn.dataset.route));
   });
+  applyI18n(nav);
   nav.querySelectorAll('[data-brain-open]').forEach((btn) => {
     btn.addEventListener('click', () => {
       store.activeBrain = btn.dataset.brainOpen;
@@ -345,6 +399,11 @@ function openCommandPalette() {
         { label: 'Chat & Voice rảnh tay', sub: 'WebSocket streaming + Edge/OpenAI TTS', ico: 'chat', run: () => navigate('chat') },
         { label: 'Kanban Board (Background AI)', sub: 'Giao việc tự động chạy ngầm', ico: 'board', run: () => navigate('board') },
         { label: 'Second Brain & Knowledge Graph', sub: 'Obsidian Markdown + [[wikilink]]', ico: 'brain', run: () => navigate('brain') },
+        { label: 'FB Đã lưu & Share (Tài khoản cá nhân)', sub: 'Lọc bài đã lưu, bài đã share từ Export ZIP/JSON & Chrome Extension', ico: 'bookmark', run: () => navigate('fb-personal') },
+        { label: 'Facebook Fanpage (Đăng bài & Kiếm tiền)', sub: 'Đăng bài/ảnh/video, tự gắn bình luận đầu tiên Affiliate & trả lời bình luận', ico: 'share', run: () => navigate('fanpage') },
+        { label: 'YouTube Studio (Đăng & Quản lý Video)', sub: 'Đăng nhập Google OAuth2, upload video/Shorts, sửa thumbnail, bình luận, playlist', ico: 'video', run: () => navigate('youtube') },
+        { label: 'TikTok & Affiliate (Video & Kiếm tiền)', sub: 'Đăng nhập TikTok OAuth2, đăng video Nháp/Trực tiếp, tìm sản phẩm & kho link Affiliate', ico: 'dollar', run: () => navigate('tiktok') },
+        { label: 'Shopee (Bán hàng & Affiliate)', sub: 'Quản lý gian hàng Shopee, sản phẩm, đơn hàng & kiếm tiền Shopee Affiliate', ico: 'shoppingBag', run: () => navigate('shopee') },
         { label: '12 AI Providers (Đổi não AI)', sub: 'Claude Code, Codex, Grok, Gemini, Ollama...', ico: 'cpu', run: () => navigate('models') },
         { label: 'MCP Hub & Plugins', sub: 'Quản lý kết nối & phân quyền readonly/safe/full', ico: 'plug', run: () => navigate('hub') },
         { label: 'Hướng dẫn Kết nối Facebook & Deploy VPS', sub: 'Fanpage, Meta Ads OAuth & thay thế fux-manager', ico: 'bookOpen', run: () => navigate('guides') },
@@ -528,6 +587,67 @@ function wireChrome() {
 
   document.getElementById('mobileBackdrop').onclick = closeMobileNav;
   document.getElementById('themeBtn').onclick = () => applyTheme(store.theme === 'dark' ? 'light' : 'dark');
+
+  const openLangPopover = (anchor) => {
+    const pop = document.getElementById('popover');
+    if (!pop) return;
+    const lg = getLang();
+    const tc = isTranslateContentOn();
+    pop.innerHTML = `
+      <div style="padding:8px 10px;width:274px">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-dim);margin-bottom:6px">${t('Ngôn ngữ giao diện', 'Interface Language')}</div>
+        <div style="display:flex;gap:6px;margin-bottom:10px">
+          <button type="button" class="hb-btn sm ${lg === 'vi' ? 'primary' : ''}" id="popLangVi" data-i18n-skip style="flex:1">🇻🇳 Tiếng Việt</button>
+          <button type="button" class="hb-btn sm ${lg === 'en' ? 'primary' : ''}" id="popLangEn" data-i18n-skip style="flex:1">🇺🇸 English</button>
+        </div>
+        <div style="padding-top:9px;border-top:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+          <div>
+            <div style="font-size:12.5px;font-weight:600;color:var(--text)">${t('Dịch luôn cả nội dung', 'Translate content too')}</div>
+            <div style="font-size:11px;color:var(--text-muted);line-height:1.45;margin-top:2px">${t('Mặc định chỉ dịch menu, nút, tiêu đề. Bật tùy chọn này để dịch luôn nội dung bài viết & mô tả.', 'By default only UI menus, buttons & titles change. Enable to also translate post content & descriptions.')}</div>
+          </div>
+          <button type="button" class="hb-switch ${tc ? 'on' : ''}" id="popTransContent" style="flex-shrink:0;margin-top:2px"></button>
+        </div>
+      </div>
+    `;
+    const r = anchor.getBoundingClientRect();
+    pop.hidden = false;
+    pop.style.top = `${Math.min(window.innerHeight - 190, r.bottom + 6)}px`;
+    pop.style.left = `${Math.max(12, Math.min(window.innerWidth - 294, r.right - 274))}px`;
+
+    pop.querySelector('#popLangVi').onclick = () => {
+      setLanguage('vi');
+      renderSidebar(); renderTopbar(); renderMobileNav(); renderCurrentView();
+      openLangPopover(anchor);
+      toast('Đã chuyển giao diện sang Tiếng Việt', 'success');
+    };
+    pop.querySelector('#popLangEn').onclick = () => {
+      setLanguage('en');
+      renderSidebar(); renderTopbar(); renderMobileNav(); renderCurrentView();
+      openLangPopover(anchor);
+      toast('Switched interface to English', 'success');
+    };
+    pop.querySelector('#popTransContent').onclick = () => {
+      const next = !isTranslateContentOn();
+      setTranslateContent(next);
+      renderTopbar();
+      openLangPopover(anchor);
+      toast(
+        next
+          ? t('Đã bật dịch luôn cả nội dung bài viết', 'Content translation enabled')
+          : t('Đã tắt dịch nội dung (giữ nguyên ngôn ngữ gốc)', 'Content translation disabled (original text restored)'),
+        'info'
+      );
+    };
+  };
+
+  const langBtnEl = document.getElementById('langBtn');
+  if (langBtnEl) {
+    langBtnEl.onclick = (e) => {
+      e.stopPropagation();
+      openLangPopover(e.currentTarget);
+    };
+  }
+
   document.getElementById('cmdOpenBtn').onclick = openCommandPalette;
   document.getElementById('modalCloseBtn').onclick = closeModal;
   document.getElementById('modalBackdrop').addEventListener('click', (e) => {
@@ -537,12 +657,12 @@ function wireChrome() {
   document.getElementById('quickNewBtn').onclick = (e) => {
     e.stopPropagation();
     showPopover(e.currentTarget, [
-      { id: 'task', ico: 'checkCircle', label: 'New Kanban Task', action: openCreateTaskModal },
-      { id: 'chat', ico: 'chat', label: 'New AI Chat Session', action: () => navigate('chat') },
-      { id: 'brain', ico: 'brain', label: 'New Second Brain', action: openCreateBrainModal },
+      { id: 'task', ico: 'checkCircle', label: t('Tạo công việc Kanban mới', 'New Kanban Task'), action: openCreateTaskModal },
+      { id: 'chat', ico: 'chat', label: t('Phiên trò chuyện AI mới', 'New AI Chat Session'), action: () => navigate('chat') },
+      { id: 'brain', ico: 'brain', label: t('Tạo Bộ não thứ hai mới', 'New Second Brain'), action: openCreateBrainModal },
       'sep',
-      { id: 'loop', ico: 'calendar', label: 'New Loop / Reminder', action: () => navigate('schedules') },
-      { id: 'agent', ico: 'bot', label: 'New Specialist Agent', action: () => navigate('studio') },
+      { id: 'loop', ico: 'calendar', label: t('Tạo Vòng lặp / Nhắc hẹn', 'New Loop / Reminder'), action: () => navigate('schedules') },
+      { id: 'agent', ico: 'bot', label: t('Tạo Trợ lý chuyên môn', 'New Specialist Agent'), action: () => navigate('studio') },
     ]);
   };
 
@@ -625,12 +745,21 @@ function wireChrome() {
 
 async function boot() {
   wireChrome();
+  initI18nObserver();
+  onStore((ev) => {
+    if (ev === 'lang') {
+      renderSidebar();
+      renderTopbar();
+      renderMobileNav();
+    }
+  });
   const initial = location.hash.replace(/^#/, '') || 'home';
   store.route = ROUTES[initial] ? initial : 'home';
   renderSidebar();
   renderTopbar();
   renderMobileNav();
   renderCurrentView();
+  scheduleI18n();
 
   try {
     const auth = await api.authStatus();

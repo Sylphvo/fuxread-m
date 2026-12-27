@@ -44,10 +44,38 @@ export const api = {
   brains: () => request('/brains'),
   createBrain: (name) => request('/brains/new', { method: 'POST', body: { name } }),
   deleteBrain: (name) => request('/brains/delete', { method: 'POST', body: { name } }),
-  filesList: (dir = '') => request(`/files/list?path=${encodeURIComponent(dir)}`),
-  fileRead: (path) => request(`/files/read?path=${encodeURIComponent(path)}`),
-  fileSearch: (q) => request(`/files/search?q=${encodeURIComponent(q)}`),
-  graph: () => request('/graph'),
+  filesList: (dir = null, brain = null) => {
+    const sp = new URLSearchParams();
+    if (brain) sp.set('brain', brain);
+    if (dir !== null && dir !== undefined) sp.set('path', dir);
+    const qs = sp.toString();
+    return request(qs ? `/files/list?${qs}` : '/files/list');
+  },
+  fileRead: (path, brain = null) => {
+    const sp = new URLSearchParams({ path });
+    if (brain) sp.set('brain', brain);
+    return request(`/files/read?${sp.toString()}`);
+  },
+  fileSearch: (q, mode = 'all', brain = null) => {
+    const sp = new URLSearchParams({ q, mode });
+    if (brain) sp.set('brain', brain);
+    return request(`/files/search?${sp.toString()}`);
+  },
+  fileWrite: (path, content, brain = 'brain') => {
+    const fd = new FormData();
+    fd.append('brain', brain || 'brain');
+    fd.append('path', path);
+    fd.append('content', content);
+    return request('/files/write', { method: 'POST', body: fd });
+  },
+  fileMkdir: (path, name, brain = 'brain') => {
+    const fd = new FormData();
+    fd.append('brain', brain || 'brain');
+    fd.append('path', path || '');
+    fd.append('name', name);
+    return request('/files/mkdir', { method: 'POST', body: fd });
+  },
+  graph: (source = 'all') => request(`/graph?source=${encodeURIComponent(source)}`),
   memoryStats: () => request('/memory/stats'),
   backupStatus: () => request('/backup/status'),
   backupNow: () => request('/backup/now', { method: 'POST' }),
@@ -116,6 +144,94 @@ export const api = {
   notifications: () => request('/notifications'),
   inbox: () => request('/inbox'),
   terminalStatus: () => request('/terminal/status'),
+
+  // Facebook Personal (Saved & Shared Posts)
+  fbPersonalPosts: (params = {}) => {
+    const sp = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v) !== '') sp.set(k, String(v));
+    });
+    return request(`/fb-personal/posts?${sp.toString()}`);
+  },
+  fbPersonalStats: () => request('/fb-personal/stats'),
+  fbPersonalSyncConfig: () => request('/fb-personal/sync-config'),
+  fbPersonalRotateToken: () => request('/fb-personal/sync-token/rotate', { method: 'POST' }),
+  fbPersonalImport: (formData) => request('/fb-personal/import', { method: 'POST', body: formData }),
+  fbPersonalAddManual: (payload) => request('/fb-personal/posts/manual', { method: 'POST', body: payload }),
+  fbPersonalUpdate: (id, patch) => request(`/fb-personal/posts/${encodeURIComponent(id)}/update`, { method: 'POST', body: patch }),
+  fbPersonalBulkUpdate: (payload) => request('/fb-personal/posts/bulk-update', { method: 'POST', body: payload }),
+  fbPersonalDelete: (payload) => request('/fb-personal/posts/delete', { method: 'POST', body: payload }),
+  fbPersonalAnalyzeAll: (onlyUnanalyzed = false, limit = 50) => request('/fb-personal/analyze', { method: 'POST', body: { only_unanalyzed: onlyUnanalyzed, limit } }),
+  fbPersonalAnalyzeOne: (id) => request(`/fb-personal/posts/${encodeURIComponent(id)}/analyze`, { method: 'POST' }),
+
+  // Creator Studio (YouTube, TikTok Video & TikTok Affiliate)
+  creatorStatus: () => request('/creator/status'),
+  creatorUploads: (limit = 40) => request(`/creator/uploads?limit=${limit}`),
+  ytSaveConfig: (payload) => request('/creator/youtube/config', { method: 'POST', body: payload }),
+  ytOauthStart: (payload) => request('/creator/youtube/oauth/start', { method: 'POST', body: payload }),
+  ytDisconnect: () => request('/creator/youtube/disconnect', { method: 'POST' }),
+  ytChannel: () => request('/creator/youtube/channel'),
+  ytVideos: (limit = 25) => request(`/creator/youtube/videos?limit=${limit}`),
+  ytUpload: (formData) => request('/creator/youtube/upload', { method: 'POST', body: formData }),
+  ytUpdateVideo: (id, patch) => request(`/creator/youtube/videos/${encodeURIComponent(id)}/update`, { method: 'POST', body: patch }),
+  ytSetThumbnail: (id, formData) => request(`/creator/youtube/videos/${encodeURIComponent(id)}/thumbnail`, { method: 'POST', body: formData }),
+  ytDeleteVideo: (id) => request(`/creator/youtube/videos/${encodeURIComponent(id)}/delete`, { method: 'POST' }),
+  ytComments: (videoId) => request(`/creator/youtube/comments?video_id=${encodeURIComponent(videoId)}`),
+  ytReplyComment: (parentId, text) => request('/creator/youtube/comments/reply', { method: 'POST', body: { parent_id: parentId, text } }),
+  ytPlaylists: () => request('/creator/youtube/playlists'),
+  ytCreatePlaylist: (payload) => request('/creator/youtube/playlists', { method: 'POST', body: payload }),
+
+  ttSaveConfig: (payload) => request('/creator/tiktok/config', { method: 'POST', body: payload }),
+  ttOauthStart: (payload) => request('/creator/tiktok/oauth/start', { method: 'POST', body: payload }),
+  ttDisconnect: () => request('/creator/tiktok/disconnect', { method: 'POST' }),
+  ttProfile: () => request('/creator/tiktok/profile'),
+  ttVideos: (limit = 20) => request(`/creator/tiktok/videos?limit=${limit}`),
+  ttUpload: (formData) => request('/creator/tiktok/upload', { method: 'POST', body: formData }),
+  ttPublishStatus: (publishId) => request(`/creator/tiktok/publish-status?publish_id=${encodeURIComponent(publishId)}`),
+
+  affSaveConfig: (payload) => request('/creator/affiliate/config', { method: 'POST', body: payload }),
+  affOauthStart: (payload) => request('/creator/affiliate/oauth/start', { method: 'POST', body: payload }),
+  affDisconnect: () => request('/creator/affiliate/disconnect', { method: 'POST' }),
+  affShops: () => request('/creator/affiliate/shops'),
+  affSearch: (payload) => request('/creator/affiliate/search', { method: 'POST', body: payload }),
+  affGenLink: (payload) => request('/creator/affiliate/generate-link', { method: 'POST', body: payload }),
+  affOrders: (days = 14) => request(`/creator/affiliate/orders?days=${days}`),
+  affLinks: (q = '', platform = 'all') => request(`/creator/affiliate/links?q=${encodeURIComponent(q)}&platform=${encodeURIComponent(platform)}`),
+  affSaveLink: (payload) => request('/creator/affiliate/links', { method: 'POST', body: payload }),
+  affDeleteLink: (id) => request(`/creator/affiliate/links/${encodeURIComponent(id)}/delete`, { method: 'POST' }),
+
+  // Shopee Seller & Shopee Affiliate
+  shopeeSaveConfig: (payload) => request('/creator/shopee/config', { method: 'POST', body: payload }),
+  shopeeOauthStart: (payload) => request('/creator/shopee/oauth/start', { method: 'POST', body: payload }),
+  shopeeDisconnect: () => request('/creator/shopee/disconnect', { method: 'POST' }),
+  shopeeInfo: () => request('/creator/shopee/info'),
+  shopeeProducts: (status = 'NORMAL', limit = 20, offset = 0) => request(`/creator/shopee/products?status=${encodeURIComponent(status)}&limit=${limit}&offset=${offset}`),
+  shopeeUploadImage: (formData) => request('/creator/shopee/upload-image', { method: 'POST', body: formData }),
+  shopeeCreateProduct: (payload) => request('/creator/shopee/products', { method: 'POST', body: payload }),
+  shopeeUpdateProduct: (id, patch) => request(`/creator/shopee/products/${encodeURIComponent(id)}/update`, { method: 'POST', body: patch }),
+  shopeeOrders: (orderStatus = '', days = 7, limit = 20) => request(`/creator/shopee/orders?order_status=${encodeURIComponent(orderStatus)}&days=${days}&limit=${limit}`),
+  shopeeShipOrder: (sn) => request(`/creator/shopee/orders/${encodeURIComponent(sn)}/ship`, { method: 'POST' }),
+  shopeeAffSaveConfig: (payload) => request('/creator/shopee-affiliate/config', { method: 'POST', body: payload }),
+  shopeeAffDisconnect: () => request('/creator/shopee-affiliate/disconnect', { method: 'POST' }),
+  shopeeAffSearch: (payload) => request('/creator/shopee-affiliate/search', { method: 'POST', body: payload }),
+  shopeeAffShortLink: (payload) => request('/creator/shopee-affiliate/short-link', { method: 'POST', body: payload }),
+  shopeeAffConversions: (days = 14) => request(`/creator/shopee-affiliate/conversions?days=${days}`),
+
+  // Facebook Fanpage Studio (Graph API v25.0)
+  fbPageSaveConfig: (payload) => request('/creator/facebook/config', { method: 'POST', body: payload }),
+  fbPageOauthStart: (payload) => request('/creator/facebook/oauth/start', { method: 'POST', body: payload }),
+  fbPageDisconnect: () => request('/creator/facebook/disconnect', { method: 'POST' }),
+  fbPagesList: () => request('/creator/facebook/pages'),
+  fbPagePosts: (pageId = '', limit = 20) => request(`/creator/facebook/posts?page_id=${encodeURIComponent(pageId)}&limit=${limit}`),
+  fbPagePublish: (formData) => request('/creator/facebook/publish', { method: 'POST', body: formData }),
+  fbPageEdit: (postId, pageId, message) => request(`/creator/facebook/posts/${encodeURIComponent(postId)}/edit`, { method: 'POST', body: { page_id: pageId, message } }),
+  fbPageDelete: (postId, pageId) => request(`/creator/facebook/posts/${encodeURIComponent(postId)}/delete`, { method: 'POST', body: { page_id: pageId } }),
+  fbPageComments: (pageId, postId) => request(`/creator/facebook/comments?page_id=${encodeURIComponent(pageId)}&post_id=${encodeURIComponent(postId)}`),
+  fbPageReply: (pageId, targetId, message) => request('/creator/facebook/comments/reply', { method: 'POST', body: { page_id: pageId, target_id: targetId, message } }),
+  fbPageRewrite: (payload) => request('/creator/facebook/rewrite', { method: 'POST', body: payload }),
+
+  // i18n Translation (cached SQLite)
+  i18nTranslate: (texts, target) => request('/i18n/translate', { method: 'POST', body: { texts, target } }),
 };
 
 export function wsUrl(path) {

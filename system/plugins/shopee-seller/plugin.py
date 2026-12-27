@@ -49,13 +49,23 @@ def _creds() -> Dict[str, Any]:
             sec = mcp_store.connection_secrets(cid) or {}
         except Exception:
             sec = {}
-    sandbox_raw = str(sec.get("sandbox") or os.getenv("SHOPEE_SANDBOX", "")).strip().lower()
+    cs_acc: Dict[str, Any] = {}
+    try:
+        import creator_studio as _cs
+        cs_acc = _cs.get_account("shopee") or {}
+    except Exception:
+        cs_acc = {}
+    sandbox_raw = str(
+        ("1" if cs_acc.get("sandbox") else "")
+        or sec.get("sandbox")
+        or os.getenv("SHOPEE_SANDBOX", "")
+    ).strip().lower()
     return {
-        "partner_id": str(sec.get("partner_id") or os.getenv("SHOPEE_PARTNER_ID", "")).strip(),
-        "partner_key": str(sec.get("partner_key") or os.getenv("SHOPEE_PARTNER_KEY", "")).strip(),
-        "shop_id": str(sec.get("shop_id") or os.getenv("SHOPEE_SHOP_ID", "")).strip(),
-        "access_token": str(sec.get("access_token") or os.getenv("SHOPEE_ACCESS_TOKEN", "")).strip(),
-        "refresh_token": str(sec.get("refresh_token") or os.getenv("SHOPEE_REFRESH_TOKEN", "")).strip(),
+        "partner_id": str(cs_acc.get("partner_id") or sec.get("partner_id") or os.getenv("SHOPEE_PARTNER_ID", "")).strip(),
+        "partner_key": str(cs_acc.get("partner_key") or sec.get("partner_key") or os.getenv("SHOPEE_PARTNER_KEY", "")).strip(),
+        "shop_id": str(cs_acc.get("shop_id") or sec.get("shop_id") or os.getenv("SHOPEE_SHOP_ID", "")).strip(),
+        "access_token": str(cs_acc.get("access_token") or sec.get("access_token") or os.getenv("SHOPEE_ACCESS_TOKEN", "")).strip(),
+        "refresh_token": str(cs_acc.get("refresh_token") or sec.get("refresh_token") or os.getenv("SHOPEE_REFRESH_TOKEN", "")).strip(),
         "sandbox": sandbox_raw in ("1", "true", "yes", "sandbox"),
     }
 

@@ -93,7 +93,7 @@ export function renderChat(root, { navigate }) {
     if (!messages.length) {
       streamEl.innerHTML = `
         <div style="margin:auto;text-align:center;max-width:460px;padding:36px 16px">
-          <img src="/static/harbor-logo.svg" alt="" width="48" height="48" style="margin-bottom:12px">
+          <img src="/static/logo.svg" alt="" width="48" height="48" style="margin-bottom:12px">
           <h2 style="margin:0 0 6px;font-size:18px;font-weight:600">FuxRead-M AI Workspace</h2>
           <p style="margin:0 0 18px;color:var(--text-muted);font-size:13px">
             Đổi não AI bất cứ lúc nào giữa 12 nhà cung cấp — giữ nguyên lịch sử chat, Second Brain, Skills và toàn bộ kết nối MCP Hub.

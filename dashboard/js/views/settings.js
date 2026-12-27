@@ -1,10 +1,13 @@
 // Harbor Settings — Workspace, Voice/TTS, Security & 2FA (TOTP), GitHub 2-Way Sync
-import { api } from '../api.js';
-import { icon } from '../icons.js';
+import { api } from '../api.js?v=8';
+import { icon } from '../icons.js?v=7';
 import { store, esc, toast } from '../store.js';
+import { getLang, isTranslateContentOn, setLanguage, setTranslateContent } from '../i18n.js?v=1';
 
 export function renderSettings(root, { refreshData }) {
   const s = store.settings || {};
+  const lg = getLang();
+  const tc = isTranslateContentOn();
 
   root.innerHTML = `
     <div class="hb-page-head">
@@ -15,6 +18,31 @@ export function renderSettings(root, { refreshData }) {
     </div>
 
     <div class="hb-grid-2">
+      <!-- Language & Translation -->
+      <div class="hb-card">
+        <div class="hb-card-head">
+          <div>
+            <h3 class="hb-card-title">Ngôn ngữ &amp; Dịch thuật</h3>
+            <p class="hb-card-desc">Chọn ngôn ngữ thuần cho giao diện hệ thống và tùy chọn bật/tắt dịch tự động nội dung bài viết.</p>
+          </div>
+          <span class="hb-pill green" data-i18n-skip>${lg === 'en' ? 'English' : 'Tiếng Việt'}</span>
+        </div>
+        <div class="hb-field" style="margin-bottom:12px">
+          <label>Ngôn ngữ giao diện</label>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="hb-btn ${lg === 'vi' ? 'primary' : ''}" id="setLangVi" data-i18n-skip style="flex:1">🇻🇳 Tiếng Việt</button>
+            <button type="button" class="hb-btn ${lg === 'en' ? 'primary' : ''}" id="setLangEn" data-i18n-skip style="flex:1">🇺🇸 English</button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;border-top:1px solid var(--border)">
+          <div>
+            <div style="font-size:13px;font-weight:600">Dịch luôn cả nội dung</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Mặc định chỉ dịch menu, nút bấm, tiêu đề hệ thống. Bật tùy chọn này để dịch luôn nội dung bài viết, tóm tắt &amp; mô tả công cụ.</div>
+          </div>
+          <button type="button" class="hb-switch ${tc ? 'on' : ''}" id="setTransContentBtn"></button>
+        </div>
+      </div>
+
       <!-- Workspace -->
       <div class="hb-card">
         <div class="hb-card-head">
@@ -95,6 +123,23 @@ export function renderSettings(root, { refreshData }) {
       </div>
     </div>
   `;
+
+  root.querySelector('#setLangVi').onclick = () => {
+    setLanguage('vi');
+    renderSettings(root, { refreshData });
+    toast('Đã chuyển giao diện sang Tiếng Việt', 'success');
+  };
+  root.querySelector('#setLangEn').onclick = () => {
+    setLanguage('en');
+    renderSettings(root, { refreshData });
+    toast('Switched interface to English', 'success');
+  };
+  root.querySelector('#setTransContentBtn').onclick = () => {
+    const next = !isTranslateContentOn();
+    setTranslateContent(next);
+    renderSettings(root, { refreshData });
+    toast(next ? 'Đã bật dịch luôn cả nội dung' : 'Đã tắt dịch nội dung (chỉ dịch giao diện)', 'info');
+  };
 
   root.querySelector('#saveWsBtn').onclick = async () => {
     const wsName = root.querySelector('#setWsName').value.trim() || 'FuxRead-M';

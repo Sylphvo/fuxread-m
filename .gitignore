@@ -180,3 +180,12 @@ server/channel_accounts.json
 
 # Bộ đo tai nghe (tools/stt_bench): clip âm thanh và kết quả, không lên git
 server/stt_bench/
+
+# FuxRead-M personal & creator runtime data (chứa bài FB cá nhân, sync token, OAuth secret)
+server/fb_personal.db*
+server/fb_personal_meta.json
+server/fb_thumbs/
+server/creator_studio.db*
+server/creator_accounts.json
+server/i18n_cache.db*
+

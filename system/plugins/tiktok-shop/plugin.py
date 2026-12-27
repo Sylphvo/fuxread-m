@@ -49,12 +49,18 @@ def _creds() -> Dict[str, str]:
             sec = mcp_store.connection_secrets(cid) or {}
         except Exception:
             sec = {}
+    cs_acc: Dict[str, Any] = {}
+    try:
+        import creator_studio as _cs
+        cs_acc = _cs.get_account("tiktok_affiliate") or {}
+    except Exception:
+        cs_acc = {}
     return {
-        "app_key": str(sec.get("app_key") or os.getenv("TIKTOK_SHOP_APP_KEY", "")).strip(),
-        "app_secret": str(sec.get("app_secret") or os.getenv("TIKTOK_SHOP_APP_SECRET", "")).strip(),
-        "access_token": str(sec.get("access_token") or os.getenv("TIKTOK_SHOP_ACCESS_TOKEN", "")).strip(),
-        "shop_cipher": str(sec.get("shop_cipher") or os.getenv("TIKTOK_SHOP_CIPHER", "")).strip(),
-        "api_base": str(sec.get("api_base") or os.getenv("TIKTOK_SHOP_API_BASE", DEFAULT_API_BASE)).strip().rstrip("/"),
+        "app_key": str(cs_acc.get("app_key") or sec.get("app_key") or os.getenv("TIKTOK_SHOP_APP_KEY", "")).strip(),
+        "app_secret": str(cs_acc.get("app_secret") or sec.get("app_secret") or os.getenv("TIKTOK_SHOP_APP_SECRET", "")).strip(),
+        "access_token": str(cs_acc.get("access_token") or sec.get("access_token") or os.getenv("TIKTOK_SHOP_ACCESS_TOKEN", "")).strip(),
+        "shop_cipher": str(cs_acc.get("shop_cipher") or sec.get("shop_cipher") or os.getenv("TIKTOK_SHOP_CIPHER", "")).strip(),
+        "api_base": str(cs_acc.get("api_base") or sec.get("api_base") or os.getenv("TIKTOK_SHOP_API_BASE", DEFAULT_API_BASE)).strip().rstrip("/"),
     }
 
 
