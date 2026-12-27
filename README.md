@@ -29,3 +29,26 @@ python -m uvicorn main:app --app-dir server --host 127.0.0.1 --port 7788
 ```
 
 Sau đó mở trình duyệt tại `http://127.0.0.1:7788`.
+
+## Triển khai Production (Docker / VPS / Hostinger)
+
+Image Docker chính thức được build tự động qua GitHub Actions và phát hành tại:
+
+```text
+ghcr.io/sylphvo/fuxread-m:latest
+```
+
+### 1) Hostinger Docker Manager (1-click, có sẵn HTTPS)
+- Vào **Docker Manager → Compose → URL**, dán trực tiếp:
+  ```text
+  https://raw.githubusercontent.com/Sylphvo/fuxread-m/main/docker-compose.hostinger.yml
+  ```
+- Điền biến môi trường `DOMAIN_NAME`, `JAVIS_ADMIN_USER`, `JAVIS_ADMIN_PASSWORD` rồi bấm **Deploy**.
+
+### 2) VPS bất kỳ (Docker Compose)
+```bash
+curl -O https://raw.githubusercontent.com/Sylphvo/fuxread-m/main/docker-compose.yml
+docker compose pull
+docker compose up -d
+```
+

@@ -14,16 +14,15 @@ FROM node:22-bookworm-slim AS node_source
 # ---------- Stage 2: runtime ----------
 FROM python:3.12-slim
 
-# OCI image labels: Docker Manager (Hostinger) + registry đọc để hiện cột "Guide"
-# (Documentation / Quick start / Source). Trỏ về docs trên GitHub.
-LABEL org.opencontainers.image.title="Fux Manager" \
-      org.opencontainers.image.description="AI operating layer: chat + voice + second brain + tự động hoá, xây trên CLI của nhà cung cấp AI (Claude Code, ChatGPT/Codex)." \
-      org.opencontainers.image.url="https://github.com/blogminhquy/javis-os" \
-      org.opencontainers.image.source="https://github.com/blogminhquy/javis-os" \
-      org.opencontainers.image.documentation="https://github.com/blogminhquy/javis-os/blob/main/docs/README.md" \
+# OCI image labels: Docker Manager (Hostinger) + GHCR tự liên kết package về đúng repo GitHub.
+LABEL org.opencontainers.image.title="FuxRead-M" \
+      org.opencontainers.image.description="FuxRead-M: AI Agent, Second Brain Harbor UI, Facebook Fanpage Studio, FB Đã lưu & Share, YouTube, TikTok & Affiliate, Shopee." \
+      org.opencontainers.image.url="https://github.com/Sylphvo/fuxread-m" \
+      org.opencontainers.image.source="https://github.com/Sylphvo/fuxread-m" \
+      org.opencontainers.image.documentation="https://github.com/Sylphvo/fuxread-m/blob/main/README.md" \
       org.opencontainers.image.licenses="MIT" \
-      com.hostinger.documentation="https://github.com/blogminhquy/javis-os/blob/main/docs/README.md" \
-      com.hostinger.quickstart="https://github.com/blogminhquy/javis-os/blob/main/QUICKSTART.md"
+      com.hostinger.documentation="https://github.com/Sylphvo/fuxread-m/blob/main/README.md" \
+      com.hostinger.quickstart="https://github.com/Sylphvo/fuxread-m/blob/main/README.md"
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -98,6 +97,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # App source.
 COPY . .
+
+# Đảm bảo entrypoint.sh luôn có LF + quyền thực thi kể cả khi commit từ Windows.
+RUN sed -i 's/\r$//' /app/docker/entrypoint.sh && chmod +x /app/docker/entrypoint.sh
 
 # Non-root runtime user. Code stays root-owned + read-only; state on volumes.
 RUN useradd -u 10001 -m -d /home/javis javis \

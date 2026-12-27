@@ -99,3 +99,23 @@ server/javis.log
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# FuxRead-M personal & creator runtime data (không bao giờ đóng gói vào Docker image)
+server/fb_personal.db*
+server/fb_personal_meta.json
+server/fb_thumbs/
+server/creator_studio.db*
+server/creator_accounts.json
+server/i18n_cache.db*
+server/channel_accounts.json
+server/chatbot_reply_policy.sqlite3*
+server/customer_conversations.sqlite3*
+server/workflow_runs.sqlite3*
+server/runtime.db*
+server/capability_registry.db*
+server/chatbots.json
+server/inbox.json
+server/vapid.json
+server/push_subs.json
+server/chatbot-logs/
+
