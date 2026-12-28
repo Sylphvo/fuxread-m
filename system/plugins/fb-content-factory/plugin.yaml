@@ -1,0 +1,16 @@
+name: Xưởng Video & Auto-Pilot Fanpage Facebook
+name_en: "Facebook Content & Video Factory + Auto-Pilot"
+slug: fb-content-factory
+version: 1.0.0
+description: Kéo tin tức mới nhất (RSS/Google News), biến ý tưởng hoặc tin nóng thành Facebook Reels 9:16, ảnh News Card 4:5 hoặc Video 16:9 bằng FFmpeg + giọng đọc AI tiếng Việt + phụ đề tự động, đăng Fanpage kèm First Comment Affiliate và quản lý lịch Auto-Pilot hàng ngày.
+description_en: "Pulls trending news (RSS/Google News), turns ideas or news into Facebook Reels 9:16, 4:5 News Cards, or 16:9 videos using FFmpeg + Vietnamese AI voice + auto subtitles, publishes to Facebook Pages with First Comment Affiliate, and runs daily Auto-Pilot."
+author: FuxRead-M (bundled)
+enabled: true
+min_mode: full
+tools:
+  - fb_factory_pull_news
+  - fb_factory_create_content
+  - fb_factory_publish_job
+  - fb_factory_list_jobs
+  - fb_factory_autopilot
+hooks: []

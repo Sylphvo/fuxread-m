@@ -1,5 +1,5 @@
 // FuxRead-M — Harbor Application Shell, Navigation, Command Palette & Live Sync
-import { api } from './api.js?v=9';
+import { api } from './api.js?v=12';
 import { icon } from './icons.js?v=7';
 import { store, esc, toast, openModal, closeModal, onStore } from './store.js';
 import { initI18nObserver, setLanguage, setTranslateContent, getLang, isTranslateContentOn, scheduleI18n, applyI18n, t } from './i18n.js?v=3';
@@ -13,8 +13,8 @@ import { renderStudio } from './views/studio.js';
 import { renderHub } from './views/hub.js?v=2';
 import { renderGuides } from './views/guides.js?v=1';
 import { renderFbPersonal } from './views/fb_personal.js?v=7';
-import { renderFanpage } from './views/fanpage.js?v=1';
-import { renderYouTubeStudio, renderTikTokStudio } from './views/creator.js?v=3';
+import { renderFanpage } from './views/fanpage.js?v=4';
+import { renderYouTubeStudio, renderTikTokStudio } from './views/creator.js?v=4';
 import { renderShopee } from './views/shopee.js?v=2';
 import { renderSettings } from './views/settings.js?v=2';
 

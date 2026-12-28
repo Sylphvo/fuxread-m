@@ -1,7 +1,8 @@
-// Harbor View — YouTube Studio, TikTok Video Studio & TikTok Affiliate (Kiếm tiền)
-import { api } from '../api.js?v=4';
-import { icon } from '../icons.js?v=5';
-import { esc, toast, openModal } from '../store.js';
+// Harbor View — YouTube Studio, TikTok Video Studio, TikTok Affiliate & Multi-Platform AI Video Factory
+import { api } from '../api.js?v=12';
+import { icon } from '../icons.js?v=7';
+import { store, esc, toast, openModal } from '../store.js';
+import { renderFactoryTab, renderNewsRadarTab, renderAutopilotTab } from './fanpage_factory.js?v=3';
 
 function fmtNum(n) {
   const v = Number(n || 0);
@@ -29,11 +30,46 @@ function fmtDateTime(val) {
 let _CREATOR_CACHE_STATUS = null;
 let _CREATOR_CACHE_LINKS = null;
 let _CREATOR_CACHE_UPLOADS = null;
+let _CR_FACTORY_STATUS = null;
+let _CR_FACTORY_JOBS = [];
+let _CR_FACTORY_NEWS = [];
+let _CR_AUTOPILOT_LOGS = [];
+let _CR_POLL_TIMER = null;
 
 export function renderCreator(root, _ctx, platform = 'youtube') {
   const isYt = platform !== 'tiktok';
-  let tab = isYt ? 'yt_studio' : 'tt_video'; // YT: yt_studio | yt_manage | yt_guide ; TT: tt_video | tt_affiliate | tt_guide
+  const curPlat = isYt ? 'youtube' : 'tiktok';
+  let tab = 'factory'; // factory | radar | autopilot | yt_studio | yt_guide | tt_video | tt_affiliate | tt_guide
   let status = _CREATOR_CACHE_STATUS;
+  let factoryStatus = _CR_FACTORY_STATUS;
+  let factoryJobs = _CR_FACTORY_JOBS;
+  let factoryNews = _CR_FACTORY_NEWS;
+  let autopilotLogs = _CR_AUTOPILOT_LOGS;
+
+  const factoryFormState = {
+    idea: '',
+    format: isYt ? 'reel_9x16' : 'reel_9x16',
+    videoMode: 'ffmpeg_fast',
+    voice: 'vi-VN-HoaiMyNeural',
+    brandName: _CR_FACTORY_STATUS?.autopilot?.brand_name || 'FuxRead News',
+    affId: '__auto__',
+    autoPublish: false,
+    submitting: false,
+  };
+  const radarState = {
+    selectedNiches: _CR_FACTORY_STATUS?.autopilot?.niches?.length
+      ? [..._CR_FACTORY_STATUS.autopilot.niches]
+      : ['tech_ai', 'hot_trends'],
+    keywords: _CR_FACTORY_STATUS?.autopilot?.keywords || '',
+    filterQ: '',
+    unusedOnly: false,
+    pulling: false,
+  };
+
+  if (_CR_POLL_TIMER) {
+    clearInterval(_CR_POLL_TIMER);
+    _CR_POLL_TIMER = null;
+  }
 
   // YouTube state
   let ytVideos = [];
@@ -144,11 +180,82 @@ export function renderCreator(root, _ctx, platform = 'youtube') {
     } catch {}
   }
 
-  async function loadAll() {
-    await Promise.all([loadStatus(), loadAffiliateLinks(), loadUploads()]);
+  function syncFactoryPoll() {
+    const hasActive = (factoryJobs || []).some((j) =>
+      ['queued', 'scripting', 'tts', 'visuals', 'rendering', 'publishing'].includes(j.status)
+    );
+    if (hasActive && !_CR_POLL_TIMER) {
+      _CR_POLL_TIMER = setInterval(async () => {
+        if (!document.body.contains(root) || !['youtube', 'tiktok', 'creator'].includes(store.route)) {
+          clearInterval(_CR_POLL_TIMER);
+          _CR_POLL_TIMER = null;
+          return;
+        }
+        await refreshFactory(true);
+      }, 3000);
+    } else if (!hasActive && _CR_POLL_TIMER) {
+      clearInterval(_CR_POLL_TIMER);
+      _CR_POLL_TIMER = null;
+    }
+  }
+
+  async function refreshFactoryStatusOnly() {
+    try {
+      const r = await api.factoryStatus();
+      factoryStatus = r;
+      _CR_FACTORY_STATUS = r;
+    } catch (_) {}
+  }
+
+  async function refreshFactory(silent = false) {
+    const [stRes, jbRes] = await Promise.allSettled([api.factoryStatus(), api.factoryJobs(40)]);
+    if (stRes.status === 'fulfilled') {
+      factoryStatus = stRes.value;
+      _CR_FACTORY_STATUS = factoryStatus;
+    }
+    if (jbRes.status === 'fulfilled') {
+      factoryJobs = jbRes.value?.jobs || [];
+      _CR_FACTORY_JOBS = factoryJobs;
+    }
+    syncFactoryPoll();
+    if (!silent || tab === 'factory') draw();
+  }
+
+  async function loadNews() {
+    try {
+      const r = await api.factoryNews({
+        q: radarState.filterQ || '',
+        unused_only: radarState.unusedOnly ? 'true' : 'false',
+        limit: 60,
+      });
+      factoryNews = r.items || [];
+      _CR_FACTORY_NEWS = factoryNews;
+      draw();
+    } catch (e) {
+      toast(`Lỗi tải tin tức: ${e.message}`, 'error');
+    }
+  }
+
+  async function refreshAutopilot() {
+    const [stRes, apRes] = await Promise.allSettled([api.factoryStatus(), api.factoryAutopilotGet()]);
+    if (stRes.status === 'fulfilled') {
+      factoryStatus = stRes.value;
+      _CR_FACTORY_STATUS = factoryStatus;
+    }
+    if (apRes.status === 'fulfilled') {
+      autopilotLogs = apRes.value?.logs || [];
+      _CR_AUTOPILOT_LOGS = autopilotLogs;
+      if (factoryStatus && apRes.value?.config) factoryStatus.autopilot = apRes.value.config;
+    }
     draw();
-    if (isYt && status?.youtube?.connected) await loadYouTubeData();
-    if (!isYt && status?.tiktok_creator?.connected) await loadTikTokData();
+  }
+
+  async function loadAll() {
+    await Promise.all([loadStatus(), loadAffiliateLinks(), loadUploads(), refreshFactory(true), loadNews()]);
+    if (tab === 'autopilot') await refreshAutopilot();
+    draw();
+    if (isYt && tab === 'yt_studio' && status?.youtube?.connected) await loadYouTubeData();
+    if (!isYt && tab === 'tt_video' && status?.tiktok_creator?.connected) await loadTikTokData();
   }
 
   function openOauthPopup(url, title) {
@@ -1461,17 +1568,19 @@ export function renderCreator(root, _ctx, platform = 'youtube') {
   function draw() {
     const ytOk = Boolean(status?.youtube?.connected);
     const ttOk = Boolean(status?.tiktok_creator?.connected);
+    const fbOk = Boolean(status?.facebook_pages?.connected);
     const affOk = Boolean(status?.tiktok_affiliate?.connected);
+    const apOn = Boolean(factoryStatus?.autopilot?.enabled);
     const platUploadsCount = uploads.filter((u) => (isYt ? u.platform === 'youtube' : u.platform === 'tiktok')).length;
 
     root.innerHTML = `
       <div class="hb-page-head" style="margin-bottom:14px">
         <div>
-          <h1 class="hb-page-title">${isYt ? 'YouTube Studio' : 'TikTok Video &amp; Affiliate'}</h1>
+          <h1 class="hb-page-title">${isYt ? 'YouTube Studio &amp; Xưởng Video AI' : 'TikTok Video, Affiliate &amp; Xưởng Video AI'}</h1>
           <p class="hb-page-sub">${
             isYt
-              ? 'Đăng nhập Google OAuth2, tải & quản lý video/Shorts, đổi thumbnail, trả lời bình luận và quản lý playlist YouTube.'
-              : 'Đăng nhập TikTok Creator để đăng video (Nháp Hộp thư / Trực tiếp), tìm sản phẩm hoa hồng cao và quản lý Kho Link Affiliate kiếm tiền.'
+              ? 'Tạo tự động YouTube Shorts 9:16 & Video 16:9 từ ý tưởng / tin tức nóng, đăng thực chiến qua Chrome YouTube Studio (không cần duyệt OAuth) hoặc YouTube Data API v3.'
+              : 'Tạo tự động Video TikTok 9:16 từ ý tưởng / tin tức nóng, đăng thực chiến qua Chrome TikTok Studio (gắn giỏ hàng Affiliate) hoặc TikTok API v2 & Kho Affiliate.'
           }</p>
         </div>
         <div class="hb-page-actions">
@@ -1481,25 +1590,34 @@ export function renderCreator(root, _ctx, platform = 'youtube') {
       </div>
 
       <div class="hb-subtabs" id="crTabs">
+        <button type="button" class="hb-subtab ${tab === 'factory' ? 'active' : ''}" data-ct="factory">
+          ${icon('sparkles', 14)}<span>Xưởng Video AI (${factoryJobs.length})</span>
+        </button>
+        <button type="button" class="hb-subtab ${tab === 'radar' ? 'active' : ''}" data-ct="radar">
+          ${icon('globe', 14)}<span>Radar Tin Tức (${factoryNews.length})</span>
+        </button>
+        <button type="button" class="hb-subtab ${tab === 'autopilot' ? 'active' : ''}" data-ct="autopilot">
+          ${icon('bot', 14)}<span>Auto-Pilot 24/7 ${apOn ? '●' : ''}</span>
+        </button>
         ${
           isYt
             ? `
               <button type="button" class="hb-subtab ${tab === 'yt_studio' ? 'active' : ''}" data-ct="yt_studio">
-                ${icon('video', 14)}<span>Kênh, Đăng &amp; Quản lý Video ${ytOk ? '●' : ''}</span>
+                ${icon('video', 14)}<span>Kênh &amp; API YouTube ${ytOk ? '●' : ''}</span>
               </button>
               <button type="button" class="hb-subtab ${tab === 'yt_guide' ? 'active' : ''}" data-ct="yt_guide">
-                ${icon('bookOpen', 14)}<span>Lịch sử &amp; Hướng dẫn YouTube (${platUploadsCount})</span>
+                ${icon('bookOpen', 14)}<span>Lịch sử &amp; Hướng dẫn (${platUploadsCount})</span>
               </button>
             `
             : `
               <button type="button" class="hb-subtab ${tab === 'tt_video' ? 'active' : ''}" data-ct="tt_video">
-                ${icon('play', 14)}<span>TikTok Video ${ttOk ? '●' : ''}</span>
+                ${icon('play', 14)}<span>TikTok API ${ttOk ? '●' : ''}</span>
               </button>
               <button type="button" class="hb-subtab ${tab === 'tt_affiliate' ? 'active' : ''}" data-ct="tt_affiliate">
                 ${icon('dollar', 14)}<span>TikTok Affiliate (${affLinks.length}) ${affOk ? '●' : ''}</span>
               </button>
               <button type="button" class="hb-subtab ${tab === 'tt_guide' ? 'active' : ''}" data-ct="tt_guide">
-                ${icon('bookOpen', 14)}<span>Lịch sử &amp; Hướng dẫn TikTok (${platUploadsCount})</span>
+                ${icon('bookOpen', 14)}<span>Lịch sử &amp; Hướng dẫn (${platUploadsCount})</span>
               </button>
             `
         }
@@ -1521,11 +1639,42 @@ export function renderCreator(root, _ctx, platform = 'youtube') {
         if (tab === 'yt_studio' && status?.youtube?.connected && !ytVideos.length) await loadYouTubeData();
         if (tab === 'tt_video' && status?.tiktok_creator?.connected && !ttVideos.length) await loadTikTokData();
         if (tab === 'yt_guide' || tab === 'tt_guide') { await loadUploads(); draw(); }
+        if (tab === 'autopilot') await refreshAutopilot();
+        if (tab === 'radar' && !factoryNews.length) await loadNews();
       };
     });
 
+    const fCtx = {
+      platform: curPlat,
+      getFactoryStatus: () => factoryStatus,
+      getFactoryJobs: () => factoryJobs,
+      getFactoryNews: () => factoryNews,
+      getAutopilotLogs: () => autopilotLogs,
+      getAffLinks: () => affLinks,
+      getPages: () => status?.facebook_pages?.pages || [],
+      isFbConnected: () => fbOk,
+      isYtConnected: () => ytOk,
+      isTtConnected: () => ttOk,
+      getSelectedPageId: () => (status?.facebook_pages?.pages?.[0]?.id || ''),
+      factoryFormState,
+      radarState,
+      switchTab: (t) => {
+        tab = t;
+        draw();
+        if (t === 'autopilot') refreshAutopilot();
+      },
+      redraw: draw,
+      refreshFactory,
+      refreshFactoryStatusOnly,
+      loadNews,
+      refreshAutopilot,
+    };
+
     const stage = root.querySelector('#crStage');
-    if (isYt) {
+    if (tab === 'factory') renderFactoryTab(stage, fCtx);
+    else if (tab === 'radar') renderNewsRadarTab(stage, fCtx);
+    else if (tab === 'autopilot') renderAutopilotTab(stage, fCtx);
+    else if (isYt) {
       if (tab === 'yt_studio') renderYouTubeTab(stage);
       else renderHistoryTab(stage);
     } else {

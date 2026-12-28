@@ -2226,23 +2226,133 @@ async def facebook_list_posts(page_id: str, limit: int = 20) -> dict[str, Any]:
     return {"ok": True, "page_id": pid, "page_name": pname, "posts": posts}
 
 
+async def facebook_publish_reel(
+    page_id: str,
+    media_bytes: bytes,
+    description: str = "",
+    title: str = "",
+    first_comment: str = "",
+    media_filename: str = "reel.mp4",
+) -> dict[str, Any]:
+    """Đăng Facebook Reels (dọc 9:16) qua Meta Graph API v25.0 3-step Reels Publishing API + First Comment."""
+    ptok, pname, err = await _fb_page_token(page_id)
+    if err:
+        return {"ok": False, "error": err}
+    pid = str(page_id or "").strip() or ((get_account("facebook_pages").get("pages") or [{}])[0].get("id", ""))
+    if not media_bytes:
+        return {"ok": False, "error": "Cần có file video (.mp4) để đăng Facebook Reels."}
+
+    msg = (description or "").strip()
+    vtitle = (title or (msg.splitlines()[0][:80] if msg else "Reel")).strip()
+    video_id = ""
+    try:
+        async with httpx.AsyncClient(timeout=300) as c:
+            # Bước 1: Khởi tạo phiên upload Reels
+            r1 = await c.post(
+                f"{FB_GRAPH}/{pid}/video_reels",
+                data={"upload_phase": "start", "access_token": ptok},
+            )
+            j1 = r1.json() if r1.content else {}
+            if r1.status_code not in (200, 201) or j1.get("error") or not j1.get("video_id"):
+                return {"ok": False, "error": _fb_err(j1, r1.status_code)}
+            video_id = str(j1["video_id"])
+            upload_url = str(j1.get("upload_url") or f"https://rupload.facebook.com/video-upload/v25.0/{video_id}")
+
+            # Bước 2: Upload nhị phân video lên rupload.facebook.com
+            r2 = await c.post(
+                upload_url,
+                headers={
+                    "Authorization": f"OAuth {ptok}",
+                    "offset": "0",
+                    "file_size": str(len(media_bytes)),
+                    "Content-Type": "application/octet-stream",
+                },
+                content=media_bytes,
+            )
+            j2 = r2.json() if r2.content else {}
+            if r2.status_code not in (200, 201) or j2.get("error"):
+                return {"ok": False, "error": _fb_err(j2, r2.status_code)}
+
+            # Bước 3: Kết thúc & phát hành Reel công khai
+            finish_data = {
+                "upload_phase": "finish",
+                "video_id": video_id,
+                "video_state": "PUBLISHED",
+                "description": msg,
+                "access_token": ptok,
+            }
+            if vtitle:
+                finish_data["title"] = vtitle
+            r3 = await c.post(f"{FB_GRAPH}/{pid}/video_reels", data=finish_data)
+            j3 = r3.json() if r3.content else {}
+            if r3.status_code not in (200, 201) or j3.get("error"):
+                return {"ok": False, "error": _fb_err(j3, r3.status_code)}
+
+            # Bước 4: Tự động đăng Bình luận đầu tiên (First Comment Affiliate — có retry 1 lần nếu Meta đang xử lý video)
+            fc_ok = None
+            fc_err = None
+            if video_id and (first_comment or "").strip():
+                import asyncio as _aio
+                for _attempt in range(2):
+                    fc_r = await c.post(
+                        f"{FB_GRAPH}/{video_id}/comments",
+                        data={"message": first_comment.strip(), "access_token": ptok},
+                    )
+                    fc_j = fc_r.json() if fc_r.content else {}
+                    if fc_r.status_code in (200, 201) and not fc_j.get("error"):
+                        fc_ok = True
+                        fc_err = None
+                        break
+                    fc_ok = False
+                    fc_err = _fb_err(fc_j, fc_r.status_code)
+                    if _attempt == 0:
+                        await _aio.sleep(6)
+    except Exception as e:
+        return {"ok": False, "error": f"{type(e).__name__}: {e}"}
+
+    reel_url = f"https://www.facebook.com/reel/{video_id}" if video_id else ""
+    record_upload(
+        "facebook", video_id,
+        (vtitle or msg[:120] or f"REEL trên {pname}"),
+        "reel", "first_comment" if fc_ok else "published", "published", reel_url, media_filename,
+    )
+    return {
+        "ok": True,
+        "post_id": video_id,
+        "video_id": video_id,
+        "page_name": pname,
+        "url": reel_url,
+        "first_comment_ok": fc_ok,
+        "first_comment_error": fc_err,
+    }
+
+
 async def facebook_publish_post(
     page_id: str,
     message: str,
-    post_type: str = "text",  # "text" | "photo" | "video"
+    post_type: str = "text",  # "text" | "photo" | "video" | "reel"
     link: str = "",
     first_comment: str = "",
     media_bytes: bytes | None = None,
     media_filename: str = "",
     video_title: str = "",
 ) -> dict[str, Any]:
-    """Đăng bài chữ / ảnh / video lên Fanpage + tùy chọn TỰ ĐỘNG bình luận đầu tiên (First Comment Affiliate)."""
+    """Đăng bài chữ / ảnh / video / Facebook Reels lên Fanpage + tùy chọn TỰ ĐỘNG bình luận đầu tiên (First Comment Affiliate)."""
+    ptype = (post_type or "text").strip().lower()
+    if ptype == "reel":
+        return await facebook_publish_reel(
+            page_id=page_id,
+            media_bytes=media_bytes or b"",
+            description=message,
+            title=video_title,
+            first_comment=first_comment,
+            media_filename=media_filename or "reel.mp4",
+        )
     ptok, pname, err = await _fb_page_token(page_id)
     if err:
         return {"ok": False, "error": err}
     pid = str(page_id or "").strip() or ((get_account("facebook_pages").get("pages") or [{}])[0].get("id", ""))
     msg = (message or "").strip()
-    ptype = (post_type or "text").strip().lower()
 
     if ptype == "text" and not msg and not link:
         return {"ok": False, "error": "Cần nhập nội dung bài viết."}

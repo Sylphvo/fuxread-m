@@ -1,13 +1,19 @@
-// Harbor View — Facebook Fanpage Studio (Đăng bài/Ảnh/Video, Tự động Bình luận đầu tiên Affiliate & Quản lý Bình luận)
-import { api } from '../api.js?v=9';
+// Harbor View — Facebook Fanpage Studio + AI Content & Video Factory + Daily Auto-Pilot
+import { api } from '../api.js?v=12';
 import { icon } from '../icons.js?v=7';
 import { store, esc, toast, openModal } from '../store.js';
+import { renderFactoryTab, renderNewsRadarTab, renderAutopilotTab } from './fanpage_factory.js?v=3';
 
 let _FP_CACHE_STATUS = null;
 let _FP_CACHE_POSTS = [];
 let _FP_CACHE_LINKS = [];
 let _FP_CACHE_UPLOADS = [];
 let _FP_SELECTED_PAGE = '';
+let _FP_FACTORY_STATUS = null;
+let _FP_FACTORY_JOBS = [];
+let _FP_FACTORY_NEWS = [];
+let _FP_AUTOPILOT_LOGS = [];
+let _FP_POLL_TIMER = null;
 
 function fmtNum(n) {
   const v = Number(n || 0);
@@ -25,20 +31,49 @@ function fmtDateTime(val) {
 }
 
 export function renderFanpage(root) {
-  let tab = 'compose'; // compose | posts | guide
+  let tab = store.fanpageDraft ? 'compose' : 'factory'; // factory | radar | autopilot | compose | posts | guide
   let status = _FP_CACHE_STATUS;
   let posts = _FP_CACHE_POSTS;
   let affLinks = _FP_CACHE_LINKS;
   let uploads = _FP_CACHE_UPLOADS;
+  let factoryStatus = _FP_FACTORY_STATUS;
+  let factoryJobs = _FP_FACTORY_JOBS;
+  let factoryNews = _FP_FACTORY_NEWS;
+  let autopilotLogs = _FP_AUTOPILOT_LOGS;
+
+  const factoryFormState = {
+    idea: '',
+    format: 'reel_9x16',
+    videoMode: 'ffmpeg_fast',
+    voice: 'vi-VN-HoaiMyNeural',
+    brandName: _FP_FACTORY_STATUS?.autopilot?.brand_name || 'FuxRead News',
+    affId: '__auto__',
+    autoPublish: false,
+    submitting: false,
+  };
+  const radarState = {
+    selectedNiches: _FP_FACTORY_STATUS?.autopilot?.niches?.length
+      ? [..._FP_FACTORY_STATUS.autopilot.niches]
+      : ['tech_ai', 'hot_trends'],
+    keywords: _FP_FACTORY_STATUS?.autopilot?.keywords || '',
+    filterQ: '',
+    unusedOnly: false,
+    pulling: false,
+  };
 
   let selectedPageId = _FP_SELECTED_PAGE;
-  let postType = 'text'; // text | photo | video
+  let postType = 'text'; // text | photo | video | reel
   let composerText = '';
   let firstComment = '';
   let rewriteStyle = 'viral_sharing';
   let rewriting = false;
   let publishing = false;
   let loadingPosts = false;
+
+  if (_FP_POLL_TIMER) {
+    clearInterval(_FP_POLL_TIMER);
+    _FP_POLL_TIMER = null;
+  }
 
   // Nhận ý tưởng bàn giao 1 chạm từ tab "FB Đã lưu & Share"
   if (store.fanpageDraft) {
@@ -122,8 +157,84 @@ export function renderFanpage(root) {
     }
   }
 
+  function syncPoll() {
+    const hasActive = (factoryJobs || []).some((j) =>
+      ['queued', 'scripting', 'tts', 'visuals', 'rendering', 'publishing'].includes(j.status)
+    );
+    if (hasActive && !_FP_POLL_TIMER) {
+      _FP_POLL_TIMER = setInterval(async () => {
+        if (!document.body.contains(root) || store.route !== 'fanpage') {
+          clearInterval(_FP_POLL_TIMER);
+          _FP_POLL_TIMER = null;
+          return;
+        }
+        await refreshFactory(true);
+      }, 3000);
+    } else if (!hasActive && _FP_POLL_TIMER) {
+      clearInterval(_FP_POLL_TIMER);
+      _FP_POLL_TIMER = null;
+    }
+  }
+
+  async function refreshFactoryStatusOnly() {
+    try {
+      const r = await api.factoryStatus();
+      factoryStatus = r;
+      _FP_FACTORY_STATUS = r;
+      if (!factoryFormState.brandName && r?.autopilot?.brand_name) {
+        factoryFormState.brandName = r.autopilot.brand_name;
+      }
+    } catch (_) {}
+  }
+
+  async function refreshFactory(silent = false) {
+    const [stRes, jbRes] = await Promise.allSettled([api.factoryStatus(), api.factoryJobs(40)]);
+    if (stRes.status === 'fulfilled') {
+      factoryStatus = stRes.value;
+      _FP_FACTORY_STATUS = factoryStatus;
+    }
+    if (jbRes.status === 'fulfilled') {
+      factoryJobs = jbRes.value?.jobs || [];
+      _FP_FACTORY_JOBS = factoryJobs;
+    }
+    syncPoll();
+    if (!silent || tab === 'factory') draw();
+  }
+
+  async function loadNews() {
+    try {
+      const r = await api.factoryNews({
+        q: radarState.filterQ || '',
+        unused_only: radarState.unusedOnly ? 'true' : 'false',
+        limit: 60,
+      });
+      factoryNews = r.items || [];
+      _FP_FACTORY_NEWS = factoryNews;
+      draw();
+    } catch (e) {
+      toast(`Lỗi tải tin tức: ${e.message}`, 'error');
+    }
+  }
+
+  async function refreshAutopilot() {
+    const [stRes, apRes] = await Promise.allSettled([api.factoryStatus(), api.factoryAutopilotGet()]);
+    if (stRes.status === 'fulfilled') {
+      factoryStatus = stRes.value;
+      _FP_FACTORY_STATUS = factoryStatus;
+    }
+    if (apRes.status === 'fulfilled') {
+      autopilotLogs = apRes.value?.logs || [];
+      _FP_AUTOPILOT_LOGS = autopilotLogs;
+      if (factoryStatus && apRes.value?.config) {
+        factoryStatus.autopilot = apRes.value.config;
+      }
+    }
+    draw();
+  }
+
   async function loadAll() {
-    await Promise.all([loadStatus(), loadAffLinksAndUploads()]);
+    await Promise.all([loadStatus(), loadAffLinksAndUploads(), refreshFactory(true), loadNews()]);
+    if (tab === 'autopilot') await refreshAutopilot();
     draw();
     if (tab === 'posts' && status?.facebook_pages?.connected) await loadPosts();
   }
@@ -329,7 +440,8 @@ export function renderFanpage(root) {
           ${[
             ['text', 'Bài viết chữ (Text)'],
             ['photo', 'Bài kèm Ảnh (Photo)'],
-            ['video', 'Bài kèm Video / Reel'],
+            ['reel', 'Facebook Reels (9:16)'],
+            ['video', 'Video dài / Ngang (16:9)'],
           ]
             .map(([k, lbl]) => `<button type="button" class="hb-btn sm ${postType === k ? 'primary' : ''}" data-pt="${k}">${esc(lbl)}</button>`)
             .join('')}
@@ -346,15 +458,15 @@ export function renderFanpage(root) {
                 <label>Chọn ảnh đăng kèm (.jpg, .png, .webp)</label>
                 <input type="file" class="hb-input" id="fpMediaFile" accept="image/*">
               </div>`
-            : postType === 'video'
+            : postType === 'video' || postType === 'reel'
             ? `<div class="hb-grid-2">
                 <div class="hb-field">
-                  <label>Chọn file Video (.mp4, .mov)</label>
+                  <label>Chọn file ${postType === 'reel' ? 'Video Reels dọc 9:16 (.mp4)' : 'Video (.mp4, .mov)'}</label>
                   <input type="file" class="hb-input" id="fpMediaFile" accept="video/*">
                 </div>
                 <div class="hb-field">
-                  <label>Tiêu đề Video</label>
-                  <input class="hb-input" id="fpVidTitle" placeholder="Tiêu đề ngắn gọn cho video...">
+                  <label>Tiêu đề ${postType === 'reel' ? 'Reel' : 'Video'}</label>
+                  <input class="hb-input" id="fpVidTitle" placeholder="Tiêu đề ngắn gọn...">
                 </div>
               </div>`
             : ''
@@ -662,47 +774,101 @@ export function renderFanpage(root) {
 
   function draw() {
     const fbOk = Boolean(status?.facebook_pages?.connected);
+    const apOn = Boolean(factoryStatus?.autopilot?.enabled);
     root.innerHTML = `
       <div class="hb-page-head" style="margin-bottom:14px">
         <div>
-          <h1 class="hb-page-title">Facebook Fanpage</h1>
-          <p class="hb-page-sub">Đăng bài chữ, ảnh, video lên Fanpage kiếm tiền, tự động gắn Bình luận đầu tiên chứa Link Affiliate (né bóp reach) và trả lời bình luận khách hàng.</p>
+          <h1 class="hb-page-title">Facebook Fanpage &amp; Xưởng Video AI</h1>
+          <p class="hb-page-sub">Nhận ý tưởng hoặc kéo tin tức mới nhất → AI tự dựng Facebook Reels 9:16, News Card ảnh, Video 16:9 kèm giọng đọc tiếng Việt, phụ đề tự động, First Comment Affiliate &amp; Auto-Pilot 24/7.</p>
         </div>
         <div class="hb-page-actions">
+          ${
+            !fbOk
+              ? `<button type="button" class="hb-btn" id="fpQuickConnectBtn">${icon('plug', 14)}<span>Kết nối Facebook</span></button>`
+              : ''
+          }
           <a class="hb-btn" href="https://www.facebook.com/pages/create" target="_blank" rel="noopener">${icon('plus', 14)}<span>Tạo Fanpage</span></a>
           <button type="button" class="hb-btn primary" id="fpRefreshAllBtn">${icon('refresh', 14)}<span>Làm mới</span></button>
         </div>
       </div>
 
       <div class="hb-subtabs" id="fpTabs">
+        <button type="button" class="hb-subtab ${tab === 'factory' ? 'active' : ''}" data-ft="factory">
+          ${icon('sparkles', 14)}<span>Xưởng Video &amp; Content AI (${factoryJobs.length})</span>
+        </button>
+        <button type="button" class="hb-subtab ${tab === 'radar' ? 'active' : ''}" data-ft="radar">
+          ${icon('globe', 14)}<span>Radar Tin Tức (${factoryNews.length})</span>
+        </button>
+        <button type="button" class="hb-subtab ${tab === 'autopilot' ? 'active' : ''}" data-ft="autopilot">
+          ${icon('bot', 14)}<span>Auto-Pilot 24/7 ${apOn ? '●' : ''}</span>
+        </button>
         <button type="button" class="hb-subtab ${tab === 'compose' ? 'active' : ''}" data-ft="compose">
-          ${icon('send', 14)}<span>Đăng bài &amp; Kiếm tiền ${fbOk ? '●' : ''}</span>
+          ${icon('send', 14)}<span>Đăng thủ công ${fbOk ? '●' : ''}</span>
         </button>
         <button type="button" class="hb-subtab ${tab === 'posts' ? 'active' : ''}" data-ft="posts">
           ${icon('chat', 14)}<span>Bài viết &amp; Bình luận (${posts.length})</span>
         </button>
         <button type="button" class="hb-subtab ${tab === 'guide' ? 'active' : ''}" data-ft="guide">
-          ${icon('bookOpen', 14)}<span>Lịch sử &amp; Hướng dẫn Fanpage (${uploads.length})</span>
+          ${icon('bookOpen', 14)}<span>Lịch sử &amp; Hướng dẫn (${uploads.length})</span>
         </button>
       </div>
 
       <div id="fpStage"></div>
     `;
 
+    const qConn = root.querySelector('#fpQuickConnectBtn');
+    if (qConn) {
+      qConn.onclick = () => {
+        tab = 'compose';
+        draw();
+      };
+    }
+
     root.querySelector('#fpRefreshAllBtn').onclick = async () => {
       await loadAll();
-      toast('Đã làm mới Facebook Fanpage', 'success');
+      toast('Đã làm mới Facebook Fanpage & Xưởng Video AI', 'success');
     };
     root.querySelectorAll('#fpTabs .hb-subtab').forEach((b) => {
       b.onclick = async () => {
         tab = b.dataset.ft;
         draw();
         if (tab === 'posts' && status?.facebook_pages?.connected && !posts.length) await loadPosts();
+        if (tab === 'autopilot') await refreshAutopilot();
+        if (tab === 'radar' && !factoryNews.length) await loadNews();
       };
     });
 
+    const fCtx = {
+      platform: 'facebook',
+      getFactoryStatus: () => factoryStatus,
+      getFactoryJobs: () => factoryJobs,
+      getFactoryNews: () => factoryNews,
+      getAutopilotLogs: () => autopilotLogs,
+      getAffLinks: () => affLinks,
+      getPages: () => status?.facebook_pages?.pages || [],
+      isFbConnected: () => fbOk,
+      isYtConnected: () => Boolean(status?.youtube?.connected),
+      isTtConnected: () => Boolean(status?.tiktok_creator?.connected),
+      getSelectedPageId: () => selectedPageId,
+      factoryFormState,
+      radarState,
+      switchTab: (t) => {
+        tab = t;
+        draw();
+        if (t === 'autopilot') refreshAutopilot();
+      },
+      redraw: draw,
+      refreshFactory,
+      refreshFactoryStatusOnly,
+      loadNews,
+      refreshAutopilot,
+    };
+
     const stage = root.querySelector('#fpStage');
-    if (tab === 'compose') renderComposeTab(stage);
+    if (tab === 'factory') renderFactoryTab(stage, fCtx);
+    else if (tab === 'radar') renderNewsRadarTab(stage, fCtx);
+    else if (tab === 'autopilot') renderAutopilotTab(stage, fCtx);
+    else if (tab === 'compose') renderComposeTab(stage);
     else if (tab === 'posts') renderPostsTab(stage);
     else renderGuideTab(stage);
   }

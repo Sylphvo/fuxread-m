@@ -230,6 +230,32 @@ export const api = {
   fbPageReply: (pageId, targetId, message) => request('/creator/facebook/comments/reply', { method: 'POST', body: { page_id: pageId, target_id: targetId, message } }),
   fbPageRewrite: (payload) => request('/creator/facebook/rewrite', { method: 'POST', body: payload }),
 
+  // Facebook Content & Video Factory + Auto-Pilot
+  factoryStatus: () => request('/factory/status'),
+  factoryNews: (params = {}) => {
+    const sp = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v) !== '') sp.set(k, String(v));
+    });
+    return request(`/factory/news?${sp.toString()}`);
+  },
+  factoryPullNews: (payload = {}) => request('/factory/news/pull', { method: 'POST', body: payload }),
+  factoryJobs: (limit = 40) => request(`/factory/jobs?limit=${limit}`),
+  factoryJobDetail: (id) => request(`/factory/jobs/${encodeURIComponent(id)}`),
+  factoryCreate: (body) => request('/factory/create', { method: 'POST', body }),
+  factoryPublishJob: (id, payload = {}) => request(`/factory/jobs/${encodeURIComponent(id)}/publish`, { method: 'POST', body: payload }),
+  factoryPublishYouTube: (id, payload = {}) => request(`/factory/jobs/${encodeURIComponent(id)}/publish-youtube`, { method: 'POST', body: payload }),
+  factoryPublishTikTok: (id, payload = {}) => request(`/factory/jobs/${encodeURIComponent(id)}/publish-tiktok`, { method: 'POST', body: payload }),
+  factoryPublishMulti: (id, payload = {}) => request(`/factory/jobs/${encodeURIComponent(id)}/publish-multi`, { method: 'POST', body: payload }),
+  factoryDeleteJob: (id) => request(`/factory/jobs/${encodeURIComponent(id)}/delete`, { method: 'POST' }),
+  factoryAutopilotGet: () => request('/factory/autopilot'),
+  factoryAutopilotSave: (payload) => request('/factory/autopilot', { method: 'POST', body: payload }),
+  factoryAutopilotRunNow: (payload = {}) => request('/factory/autopilot/run-now', { method: 'POST', body: payload }),
+  factoryAutopilotReplyComments: (payload = {}) => request('/factory/autopilot/reply-comments', { method: 'POST', body: payload }),
+  factoryAutopilotLogs: (limit = 60) => request(`/factory/autopilot/logs?limit=${limit}`),
+  factoryBrowserStatus: () => request('/factory/browser/status'),
+  factoryBrowserLogin: (payload = {}) => request('/factory/browser/login', { method: 'POST', body: payload }),
+
   // i18n Translation (cached SQLite)
   i18nTranslate: (texts, target) => request('/i18n/translate', { method: 'POST', body: { texts, target } }),
 };

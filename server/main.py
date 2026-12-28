@@ -20352,6 +20352,12 @@ creator_studio_routes.register(app, creator_studio_routes.CreatorStudioDeps(
     co_phien=lambda r: (not cfgmod.gate_active()) or cfgmod.valid_session(r.cookies.get("javis_session", "")),
 ))
 
+# Module Content & Video Factory + Facebook Fanpage Auto-Pilot Manager
+import routes.content_factory as content_factory_routes   # noqa: E402
+content_factory_routes.register(app, content_factory_routes.ContentFactoryDeps(
+    co_phien=lambda r: (not cfgmod.gate_active()) or cfgmod.valid_session(r.cookies.get("javis_session", "")),
+))
+
 # Dịch thuật UI & tùy chọn dịch nội dung VI <-> EN (có cache SQLite)
 import routes.i18n as i18n_routes   # noqa: E402
 i18n_routes.register(app)
@@ -20750,6 +20756,21 @@ async def chatbot_try(bot_id: str, text: str = Form(""), chat_type: str = Form("
 
 def _env_like_true(v) -> bool:
     return str(v or "").strip().lower() in ("1", "true", "yes", "on")
+
+
+@app.on_event("startup")
+async def _autopilot_content_factory_loop():
+    """Vòng lặp nền 60 giây kiểm tra lịch Auto-Pilot quản lý Fanpage Facebook hàng ngày."""
+    async def _loop():
+        await asyncio.sleep(15)
+        while True:
+            try:
+                import content_factory as _cf
+                await _cf.autopilot_tick()
+            except Exception as e:
+                print(f"[content_factory autopilot] {type(e).__name__}: {e}", file=sys.stderr)
+            await asyncio.sleep(60)
+    asyncio.create_task(_loop())
 
 
 @app.on_event("startup")
