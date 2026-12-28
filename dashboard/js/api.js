@@ -256,6 +256,20 @@ export const api = {
   factoryBrowserStatus: () => request('/factory/browser/status'),
   factoryBrowserLogin: (payload = {}) => request('/factory/browser/login', { method: 'POST', body: payload }),
 
+  // OpenFactory Multi-Agent Kanban Board
+  ofState: () => request('/openfactory/state'),
+  ofEvents: (taskId = '', limit = 50) => request(`/openfactory/events?task_id=${encodeURIComponent(taskId)}&limit=${limit}`),
+  ofLaunchMission: (payload) => request('/openfactory/mission', { method: 'POST', body: payload }),
+  ofCreateTask: (payload) => request('/openfactory/tasks', { method: 'POST', body: payload }),
+  ofRunTask: (id, startFrom = '') => request(`/openfactory/tasks/${encodeURIComponent(id)}/run`, { method: 'POST', body: { start_from: startFrom } }),
+  ofMoveTask: (id, status) => request(`/openfactory/tasks/${encodeURIComponent(id)}/move`, { method: 'POST', body: { status } }),
+  ofApproveTask: (id) => request(`/openfactory/tasks/${encodeURIComponent(id)}/approve`, { method: 'POST', body: {} }),
+  ofRejectTask: (id, feedback) => request(`/openfactory/tasks/${encodeURIComponent(id)}/reject`, { method: 'POST', body: { feedback } }),
+  ofHandoverTask: (id, agentId, autoRun = true) => request(`/openfactory/tasks/${encodeURIComponent(id)}/handover`, { method: 'POST', body: { agent_id: agentId, auto_run: autoRun } }),
+  ofDeleteTask: (id) => request(`/openfactory/tasks/${encodeURIComponent(id)}/delete`, { method: 'POST', body: {} }),
+  ofSaveAgent: (payload) => request('/openfactory/agents', { method: 'POST', body: payload }),
+  ofDeleteAgent: (id) => request(`/openfactory/agents/${encodeURIComponent(id)}/delete`, { method: 'POST', body: {} }),
+
   // i18n Translation (cached SQLite)
   i18nTranslate: (texts, target) => request('/i18n/translate', { method: 'POST', body: { texts, target } }),
 };

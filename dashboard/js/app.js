@@ -1,12 +1,12 @@
 // FuxRead-M — Harbor Application Shell, Navigation, Command Palette & Live Sync
-import { api } from './api.js?v=12';
+import { api } from './api.js?v=13';
 import { icon } from './icons.js?v=7';
 import { store, esc, toast, openModal, closeModal, onStore } from './store.js';
 import { initI18nObserver, setLanguage, setTranslateContent, getLang, isTranslateContentOn, scheduleI18n, applyI18n, t } from './i18n.js?v=3';
 
 import { renderHome } from './views/home.js?v=2';
 import { renderChat } from './views/chat.js?v=2';
-import { renderTasks } from './views/tasks.js';
+import { renderTasks } from './views/tasks.js?v=2';
 import { renderBrain } from './views/brain.js?v=3';
 import { renderModels } from './views/models.js?v=2';
 import { renderStudio } from './views/studio.js';

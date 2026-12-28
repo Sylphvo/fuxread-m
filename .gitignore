@@ -191,5 +191,6 @@ server/content_factory.db*
 server/content_factory_config.json
 server/content_factory_media/
 server/fb_browser_profile/
+server/openfactory_board.db*
 server/i18n_cache.db*
 
