@@ -2,6 +2,19 @@
   "format_version": 1,
   "announcements": [
     {
+      "id": "fuxread-m-v1-3-1-yt-survival-playbook",
+      "kind": "release",
+      "title": "FuxRead-M v1.3.1 — Kế hoạch Kênh YouTube Hoạt Hình Sinh Tồn 2D",
+      "summary": "Bổ sung sub-tab Kế hoạch Hoạt Hình Sinh Tồn ngay trong YouTube Studio kèm 10 ngách bối cảnh RPM cao, bộ 4 prompt chuẩn copy 1-click, checklist BKT lưu tiến độ và đẩy thẳng sang Xưởng Video AI.",
+      "body": "Mở YouTube Studio → Kế hoạch Hoạt Hình Sinh Tồn để xem trọn bộ phân tích case study One Year Inside, lưu ý tưởng kênh riêng, copy prompt Character Sheet / kịch bản / ảnh / thumbnail hoặc đẩy ngay 1 trong 10 ý tưởng sang Xưởng Video AI 16:9. Bản cập nhật cũng hoàn thiện luồng tạo tài khoản & đăng nhập bảo vệ khi chạy trên tên miền công khai.",
+      "published_at": "2026-12-29",
+      "priority": "high",
+      "cta": {
+        "label": "Mở YouTube Studio →",
+        "action": "youtube"
+      }
+    },
+    {
       "id": "fuxread-m-v1-0-0-production",
       "kind": "release",
       "title": "FuxRead-M v1.0.0 — Ra mắt bản Production",

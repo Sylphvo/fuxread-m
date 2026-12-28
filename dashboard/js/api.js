@@ -31,7 +31,19 @@ export const api = {
   // Health & Auth
   health: () => request('/health'),
   authStatus: () => request('/auth/status'),
-  login: (username, password, code) => request('/auth/login', { method: 'POST', body: { username, password, code } }),
+  setup: (username, password) => {
+    const fd = new FormData();
+    fd.append('username', username);
+    fd.append('password', password);
+    return request('/auth/setup', { method: 'POST', body: fd });
+  },
+  login: (username, password, code = '') => {
+    const fd = new FormData();
+    fd.append('username', username);
+    fd.append('password', password);
+    if (code) fd.append('code', code);
+    return request('/auth/login', { method: 'POST', body: fd });
+  },
   logout: () => request('/auth/logout', { method: 'POST' }),
 
   // Settings & Providers (12 AI Brains)

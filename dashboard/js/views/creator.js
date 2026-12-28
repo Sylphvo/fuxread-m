@@ -3,6 +3,7 @@ import { api } from '../api.js?v=12';
 import { icon } from '../icons.js?v=7';
 import { store, esc, toast, openModal } from '../store.js';
 import { renderFactoryTab, renderNewsRadarTab, renderAutopilotTab } from './fanpage_factory.js?v=3';
+import { renderSurvivalPlaybookTab } from './yt_survival_playbook.js?v=1';
 
 function fmtNum(n) {
   const v = Number(n || 0);
@@ -1605,6 +1606,9 @@ export function renderCreator(root, _ctx, platform = 'youtube') {
               <button type="button" class="hb-subtab ${tab === 'yt_studio' ? 'active' : ''}" data-ct="yt_studio">
                 ${icon('video', 14)}<span>Kênh &amp; API YouTube ${ytOk ? '●' : ''}</span>
               </button>
+              <button type="button" class="hb-subtab ${tab === 'yt_playbook' ? 'active' : ''}" data-ct="yt_playbook">
+                ${icon('star', 14)}<span>Kế hoạch Hoạt Hình Sinh Tồn</span>
+              </button>
               <button type="button" class="hb-subtab ${tab === 'yt_guide' ? 'active' : ''}" data-ct="yt_guide">
                 ${icon('bookOpen', 14)}<span>Lịch sử &amp; Hướng dẫn (${platUploadsCount})</span>
               </button>
@@ -1676,6 +1680,7 @@ export function renderCreator(root, _ctx, platform = 'youtube') {
     else if (tab === 'autopilot') renderAutopilotTab(stage, fCtx);
     else if (isYt) {
       if (tab === 'yt_studio') renderYouTubeTab(stage);
+      else if (tab === 'yt_playbook') renderSurvivalPlaybookTab(stage, fCtx);
       else renderHistoryTab(stage);
     } else {
       if (tab === 'tt_video') renderTikTokTab(stage);

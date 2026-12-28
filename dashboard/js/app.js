@@ -1,5 +1,5 @@
 // FuxRead-M — Harbor Application Shell, Navigation, Command Palette & Live Sync
-import { api } from './api.js?v=14';
+import { api } from './api.js?v=15';
 import { icon } from './icons.js?v=8';
 import { store, esc, toast, openModal, closeModal, onStore } from './store.js';
 import { initI18nObserver, setLanguage, setTranslateContent, getLang, isTranslateContentOn, scheduleI18n, applyI18n, t } from './i18n.js?v=3';
@@ -15,7 +15,7 @@ import { renderHub } from './views/hub.js?v=2';
 import { renderGuides } from './views/guides.js?v=1';
 import { renderFbPersonal } from './views/fb_personal.js?v=7';
 import { renderFanpage } from './views/fanpage.js?v=4';
-import { renderYouTubeStudio, renderTikTokStudio } from './views/creator.js?v=4';
+import { renderYouTubeStudio, renderTikTokStudio } from './views/creator.js?v=5';
 import { renderShopee } from './views/shopee.js?v=2';
 import { renderSettings } from './views/settings.js?v=2';
 
@@ -465,31 +465,80 @@ function openCommandPalette() {
 }
 
 function openAuthModal(authInfo) {
+  const isSetup = Boolean(authInfo?.needs_setup);
+  store.authLocked = true;
+  const closeBtn = document.getElementById('modalCloseBtn');
+  if (closeBtn) closeBtn.style.visibility = 'hidden';
+
   openModal({
-    title: 'Đăng nhập FuxRead-M',
-    bodyHtml: `
-      <p style="margin:0;color:var(--text-muted);font-size:12.5px">Hệ thống đang bật bảo vệ mật khẩu${authInfo?.totp_enabled ? ' + 2FA (TOTP)' : ''}.</p>
-      <div class="hb-field"><label>Tài khoản</label><input class="hb-input" id="lgUser" placeholder="admin"></div>
-      <div class="hb-field"><label>Mật khẩu</label><input class="hb-input" id="lgPass" type="password"></div>
-      ${authInfo?.totp_enabled ? '<div class="hb-field"><label>Mã 2FA (6 số)</label><input class="hb-input" id="lgCode" inputmode="numeric" placeholder="123456"></div>' : ''}
-      <div id="lgErr" style="color:var(--red);font-size:12px"></div>
-    `,
-    footHtml: `<button type="button" class="hb-btn primary" id="lgGo">Đăng nhập</button>`,
+    title: isSetup ? 'Tạo tài khoản Quản trị FuxRead-M' : 'Đăng nhập FuxRead-M',
+    bodyHtml: isSetup
+      ? `
+        <p style="margin:0 0 8px;color:var(--text-muted);font-size:12.5px">Lần đầu truy cập từ tên miền công khai: hãy tạo tài khoản quản trị (mật khẩu tối thiểu 8 ký tự) để bảo vệ hệ thống.</p>
+        <div class="hb-field"><label>Tên đăng nhập</label><input class="hb-input" id="lgUser" value="admin" placeholder="admin" autocomplete="username"></div>
+        <div class="hb-field"><label>Mật khẩu (tối thiểu 8 ký tự)</label><input class="hb-input" id="lgPass" type="password" placeholder="••••••••" autocomplete="new-password"></div>
+        <div class="hb-field"><label>Nhập lại mật khẩu</label><input class="hb-input" id="lgPass2" type="password" placeholder="••••••••" autocomplete="new-password"></div>
+        <div id="lgErr" style="color:var(--red);font-size:12px;margin-top:6px"></div>
+      `
+      : `
+        <p style="margin:0 0 8px;color:var(--text-muted);font-size:12.5px">Hệ thống đang bật bảo vệ mật khẩu${authInfo?.totp_enabled ? ' + 2FA (TOTP)' : ''}.</p>
+        <div class="hb-field"><label>Tài khoản</label><input class="hb-input" id="lgUser" placeholder="admin" autocomplete="username"></div>
+        <div class="hb-field"><label>Mật khẩu</label><input class="hb-input" id="lgPass" type="password" placeholder="••••••••" autocomplete="current-password"></div>
+        <div class="hb-field" id="lgCodeWrap" style="display:${authInfo?.totp_enabled ? 'block' : 'none'}"><label>Mã 2FA (6 số hoặc mã khôi phục)</label><input class="hb-input" id="lgCode" inputmode="numeric" placeholder="123456" autocomplete="one-time-code"></div>
+        <div id="lgErr" style="color:var(--red);font-size:12px;margin-top:6px"></div>
+      `,
+    footHtml: `<button type="button" class="hb-btn primary" id="lgGo">${isSetup ? 'Tạo tài khoản & Vào hệ thống' : 'Đăng nhập'}</button>`,
     onMount(body, foot, close) {
-      foot.querySelector('#lgGo').onclick = async () => {
-        const u = body.querySelector('#lgUser').value.trim();
-        const p = body.querySelector('#lgPass').value;
-        const c = body.querySelector('#lgCode')?.value?.trim() || '';
+      const btn = foot.querySelector('#lgGo');
+      const errEl = body.querySelector('#lgErr');
+      const submit = async () => {
+        const u = (body.querySelector('#lgUser')?.value || '').trim();
+        const p = body.querySelector('#lgPass')?.value || '';
+        const p2 = body.querySelector('#lgPass2')?.value || '';
+        const c = (body.querySelector('#lgCode')?.value || '').trim();
+        errEl.textContent = '';
+
+        if (!u) { errEl.textContent = 'Vui lòng nhập tên đăng nhập.'; return; }
+        if (isSetup) {
+          if (p.length < 8) { errEl.textContent = 'Mật khẩu phải có tối thiểu 8 ký tự.'; return; }
+          if (p !== p2) { errEl.textContent = 'Mật khẩu nhập lại không khớp.'; return; }
+        } else if (!p) {
+          errEl.textContent = 'Vui lòng nhập mật khẩu.'; return;
+        }
+
+        btn.disabled = true;
         try {
-          await api.login(u, p, c);
-          toast('Đăng nhập thành công', 'success');
+          if (isSetup) {
+            await api.setup(u, p);
+            toast('Đã tạo tài khoản quản trị & đăng nhập thành công', 'success');
+          } else {
+            await api.login(u, p, c);
+            toast('Đăng nhập thành công', 'success');
+          }
+          store.authLocked = false;
+          if (closeBtn) closeBtn.style.visibility = '';
           close();
           await refreshData();
           renderCurrentView();
         } catch (e) {
-          body.querySelector('#lgErr').textContent = e.message || 'Sai thông tin đăng nhập';
+          if (e?.data?.needs_2fa) {
+            const cw = body.querySelector('#lgCodeWrap');
+            if (cw) cw.style.display = 'block';
+            body.querySelector('#lgCode')?.focus();
+          }
+          errEl.textContent = e?.data?.error || e?.message || 'Sai thông tin đăng nhập';
+        } finally {
+          btn.disabled = false;
         }
       };
+
+      btn.onclick = submit;
+      body.querySelectorAll('input').forEach((inp) => {
+        inp.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter') { ev.preventDefault(); submit(); }
+        });
+      });
+      setTimeout(() => (isSetup ? body.querySelector('#lgPass') : body.querySelector('#lgUser'))?.focus(), 40);
     },
   });
 }
@@ -652,9 +701,11 @@ function wireChrome() {
   }
 
   document.getElementById('cmdOpenBtn').onclick = openCommandPalette;
-  document.getElementById('modalCloseBtn').onclick = closeModal;
+  document.getElementById('modalCloseBtn').onclick = () => {
+    if (!store.authLocked) closeModal();
+  };
   document.getElementById('modalBackdrop').addEventListener('click', (e) => {
-    if (e.target.id === 'modalBackdrop') closeModal();
+    if (e.target.id === 'modalBackdrop' && !store.authLocked) closeModal();
   });
 
   document.getElementById('quickNewBtn').onclick = (e) => {
@@ -704,6 +755,12 @@ function wireChrome() {
         action: async () => {
           try { await api.logout(); } catch {}
           toast('Đã đăng xuất', 'info');
+          try {
+            const auth = await api.authStatus();
+            if (auth && (auth.auth_required || auth.require_login || auth.needs_setup) && !auth.authed) {
+              openAuthModal(auth);
+            }
+          } catch {}
         },
       },
     ]);
@@ -739,7 +796,7 @@ function wireChrome() {
       e.preventDefault();
       openCommandPalette();
     } else if (e.key === 'Escape') {
-      closeModal();
+      if (!store.authLocked) closeModal();
       const pop = document.getElementById('popover');
       if (pop) pop.hidden = true;
     }
@@ -761,17 +818,23 @@ async function boot() {
   renderSidebar();
   renderTopbar();
   renderMobileNav();
-  renderCurrentView();
   scheduleI18n();
 
   try {
     const auth = await api.authStatus();
-    if (auth && auth.required && !auth.authenticated) {
+    const requiresAuth = Boolean(auth && (auth.auth_required || auth.require_login || auth.required || auth.needs_setup));
+    const isAuthed = Boolean(auth && (auth.authed || auth.authenticated));
+    if (requiresAuth && !isAuthed) {
       openAuthModal(auth);
       return;
     }
+    if (auth?.username) {
+      const un = document.getElementById('userName');
+      if (un) un.textContent = auth.username;
+    }
   } catch {}
 
+  renderCurrentView();
   await refreshData();
   renderCurrentView();
 }
