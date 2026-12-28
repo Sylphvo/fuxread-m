@@ -270,6 +270,10 @@ export const api = {
   ofSaveAgent: (payload) => request('/openfactory/agents', { method: 'POST', body: payload }),
   ofDeleteAgent: (id) => request(`/openfactory/agents/${encodeURIComponent(id)}/delete`, { method: 'POST', body: {} }),
 
+  // Database Flow & ERD Analyzer
+  dbFlowSchema: (db = 'all') => request(`/db-flow/schema?db=${encodeURIComponent(db)}`),
+  dbFlowParseSql: (sql, name = 'Custom Schema') => request('/db-flow/parse-sql', { method: 'POST', body: { sql, name } }),
+
   // i18n Translation (cached SQLite)
   i18nTranslate: (texts, target) => request('/i18n/translate', { method: 'POST', body: { texts, target } }),
 };

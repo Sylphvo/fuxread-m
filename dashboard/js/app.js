@@ -1,13 +1,14 @@
 // FuxRead-M — Harbor Application Shell, Navigation, Command Palette & Live Sync
-import { api } from './api.js?v=13';
-import { icon } from './icons.js?v=7';
+import { api } from './api.js?v=14';
+import { icon } from './icons.js?v=8';
 import { store, esc, toast, openModal, closeModal, onStore } from './store.js';
 import { initI18nObserver, setLanguage, setTranslateContent, getLang, isTranslateContentOn, scheduleI18n, applyI18n, t } from './i18n.js?v=3';
 
 import { renderHome } from './views/home.js?v=2';
 import { renderChat } from './views/chat.js?v=2';
 import { renderTasks } from './views/tasks.js?v=2';
-import { renderBrain } from './views/brain.js?v=3';
+import { renderBrain } from './views/brain.js?v=4';
+import { renderDbFlow } from './views/db_flow.js?v=1';
 import { renderModels } from './views/models.js?v=2';
 import { renderStudio } from './views/studio.js';
 import { renderHub } from './views/hub.js?v=2';
@@ -25,6 +26,7 @@ const ROUTES = {
   board: { title: 'Kanban Board', crumb: ['Brains', 'Kanban Board'], render: (el) => renderTasks(el, 'board') },
   timeline: { title: 'Timeline', crumb: ['Workspace', 'Timeline'], render: (el) => renderTasks(el, 'timeline') },
   brain: { title: 'Second Brain', crumb: ['Brains', 'Vault & Graph'], flush: true, render: renderBrain },
+  'db-flow': { title: 'Database Flow', crumb: ['Workspace', 'Database Flow'], flush: true, render: renderDbFlow },
   'fb-personal': { title: 'FB Đã lưu & Share', crumb: ['Personal', 'FB Đã lưu & Share'], render: renderFbPersonal },
   fanpage: { title: 'Facebook Fanpage', crumb: ['Personal', 'Facebook Fanpage'], render: renderFanpage },
   youtube: { title: 'YouTube Studio', crumb: ['Personal', 'YouTube Studio'], render: renderYouTubeStudio },
@@ -157,6 +159,7 @@ function renderSidebar() {
       <div class="hb-nav-section-head"><span>Workspace</span></div>
       ${item('models', 'cpu', 'AI Models (12)')}
       ${item('board', 'board', 'Kanban Board')}
+      ${item('db-flow', 'database', 'Database Flow')}
       ${item('schedules', 'calendar', 'Loops & Cron')}
       ${item('timeline', 'timeline', 'Timeline')}
       ${item('studio', 'users', 'Agents & Workflows')}

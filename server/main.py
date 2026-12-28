@@ -20364,6 +20364,12 @@ openfactory_board_routes.register(app, openfactory_board_routes.OpenFactoryDeps(
     co_phien=lambda r: (not cfgmod.gate_active()) or cfgmod.valid_session(r.cookies.get("javis_session", "")),
 ))
 
+# Module Database Flow & Interactive ERD Visualizer
+import routes.db_flow as db_flow_routes   # noqa: E402
+db_flow_routes.register(app, db_flow_routes.DbFlowDeps(
+    co_phien=lambda r: (not cfgmod.gate_active()) or cfgmod.valid_session(r.cookies.get("javis_session", "")),
+))
+
 # Dịch thuật UI & tùy chọn dịch nội dung VI <-> EN (có cache SQLite)
 import routes.i18n as i18n_routes   # noqa: E402
 i18n_routes.register(app)

@@ -1,7 +1,8 @@
 // Harbor Second Brain — Obsidian Markdown Vault Tree + Cosmic Galaxy Knowledge Graph ([[wikilink]]) + Self-Learning Git Commits
-import { api } from '../api.js?v=6';
-import { icon } from '../icons.js?v=7';
+import { api } from '../api.js?v=14';
+import { icon } from '../icons.js?v=8';
 import { store, esc, toast, openModal } from '../store.js';
+import { renderDbFlow } from './db_flow.js?v=1';
 
 const CLUSTER_PALETTE = [
   '#f59e0b', // amber
@@ -740,6 +741,7 @@ export async function renderBrain(root) {
           <div class="hb-chat-bar">
             <div class="hb-seg" id="brainModeTabs">
               <button type="button" class="hb-seg-btn ${mode === 'graph' ? 'active' : ''}" data-bm="graph">Đồ thị (${graphData.nodes.length})</button>
+              <button type="button" class="hb-seg-btn ${mode === 'dbflow' ? 'active' : ''}" data-bm="dbflow">Database Flow</button>
               <button type="button" class="hb-seg-btn ${mode === 'editor' ? 'active' : ''}" data-bm="editor">Markdown Note${activeFileName ? ` · ${esc(activeFileName)}` : ''}</button>
               <button type="button" class="hb-seg-btn ${mode === 'learn' ? 'active' : ''}" data-bm="learn">Tự học &amp; Git Commits</button>
             </div>
@@ -789,6 +791,8 @@ export async function renderBrain(root) {
         </div>
       `;
       requestAnimationFrame(() => mountCosmicGraph(stage.querySelector('#graphWrap')));
+    } else if (mode === 'dbflow') {
+      renderDbFlow(stage);
     } else if (mode === 'editor') {
       stage.innerHTML = `
         <div style="padding:16px 22px;display:flex;flex-direction:column;gap:10px;height:100%">
