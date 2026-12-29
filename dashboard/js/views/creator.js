@@ -4,6 +4,7 @@ import { icon } from '../icons.js?v=7';
 import { store, esc, toast, openModal } from '../store.js';
 import { renderFactoryTab, renderNewsRadarTab, renderAutopilotTab } from './fanpage_factory.js?v=3';
 import { renderSurvivalPlaybookTab } from './yt_survival_playbook.js?v=1';
+import { renderVideoAnalyzerTab } from './video_analyzer.js?v=1';
 
 function fmtNum(n) {
   const v = Number(n || 0);
@@ -1594,6 +1595,9 @@ export function renderCreator(root, _ctx, platform = 'youtube') {
         <button type="button" class="hb-subtab ${tab === 'factory' ? 'active' : ''}" data-ct="factory">
           ${icon('sparkles', 14)}<span>Xưởng Video AI (${factoryJobs.length})</span>
         </button>
+        <button type="button" class="hb-subtab ${tab === 'video_analyzer' ? 'active' : ''}" data-ct="video_analyzer">
+          ${icon('eye', 14)}<span>Phân tích Video AI</span>
+        </button>
         <button type="button" class="hb-subtab ${tab === 'radar' ? 'active' : ''}" data-ct="radar">
           ${icon('globe', 14)}<span>Radar Tin Tức (${factoryNews.length})</span>
         </button>
@@ -1676,6 +1680,7 @@ export function renderCreator(root, _ctx, platform = 'youtube') {
 
     const stage = root.querySelector('#crStage');
     if (tab === 'factory') renderFactoryTab(stage, fCtx);
+    else if (tab === 'video_analyzer') renderVideoAnalyzerTab(stage, fCtx);
     else if (tab === 'radar') renderNewsRadarTab(stage, fCtx);
     else if (tab === 'autopilot') renderAutopilotTab(stage, fCtx);
     else if (isYt) {

@@ -107,6 +107,11 @@ server/fb_thumbs/
 server/creator_studio.db*
 server/creator_accounts.json
 server/i18n_cache.db*
+server/video_analyzer.db*
+server/video_analyzer_media/
+server/content_factory.db*
+server/content_factory_config.json
+server/content_factory_media/
 server/channel_accounts.json
 server/chatbot_reply_policy.sqlite3*
 server/customer_conversations.sqlite3*

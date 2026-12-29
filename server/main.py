@@ -20358,6 +20358,12 @@ content_factory_routes.register(app, content_factory_routes.ContentFactoryDeps(
     co_phien=lambda r: (not cfgmod.gate_active()) or cfgmod.valid_session(r.cookies.get("javis_session", "")),
 ))
 
+# Module Phân tích Video AI (Upload MP4 / Dán URL YouTube, TikTok, Reels -> Keyframes + STT + Vision)
+import routes.video_analyzer as video_analyzer_routes   # noqa: E402
+video_analyzer_routes.register(app, video_analyzer_routes.VideoAnalyzerDeps(
+    co_phien=lambda r: (not cfgmod.gate_active()) or cfgmod.valid_session(r.cookies.get("javis_session", "")),
+))
+
 # Module OpenFactory Multi-Agent Kanban Board (4 trạm: Plan -> Build <-> Review -> Ship)
 import routes.openfactory_board as openfactory_board_routes   # noqa: E402
 openfactory_board_routes.register(app, openfactory_board_routes.OpenFactoryDeps(

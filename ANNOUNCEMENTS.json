@@ -2,6 +2,19 @@
   "format_version": 1,
   "announcements": [
     {
+      "id": "fuxread-m-v1-4-0-video-analyzer",
+      "kind": "release",
+      "title": "FuxRead-M v1.4.0 — Phân tích Video AI (Upload MP4 & Link YouTube/TikTok/Reels)",
+      "summary": "Ra mắt công cụ Phân tích Video AI ngay trong YouTube Studio & TikTok: gửi file video hoặc dán link để AI trích khung hình Storyboard, bóc lời thoại, soi Hook & đẩy công thức sang Xưởng Video AI.",
+      "body": "Hỗ trợ kéo thả file .mp4/.mov/.webm (tối đa 250MB) hoặc dán link YouTube, Shorts, TikTok, Facebook Reels. Hệ thống tự dùng FFmpeg cắt 6–14 khung hình chuyển cảnh, bóc lời thoại qua phụ đề YouTube hoặc Groq Whisper STT, phân tích đa phương thức bằng AI Vision và xuất sẵn bộ prompt + ý tưởng làm lại đẩy 1-click sang Xưởng Video AI.",
+      "published_at": "2026-12-29",
+      "priority": "high",
+      "cta": {
+        "label": "Mở YouTube Studio →",
+        "action": "youtube"
+      }
+    },
+    {
       "id": "fuxread-m-v1-3-1-yt-survival-playbook",
       "kind": "release",
       "title": "FuxRead-M v1.3.1 — Kế hoạch Kênh YouTube Hoạt Hình Sinh Tồn 2D",

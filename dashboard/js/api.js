@@ -286,6 +286,14 @@ export const api = {
   dbFlowSchema: (db = 'all') => request(`/db-flow/schema?db=${encodeURIComponent(db)}`),
   dbFlowParseSql: (sql, name = 'Custom Schema') => request('/db-flow/parse-sql', { method: 'POST', body: { sql, name } }),
 
+  // Video Analyzer AI (Upload MP4 / URL -> FFmpeg Keyframes + STT + Vision)
+  vaStatus: () => request('/video-analyzer/status'),
+  vaJobs: (limit = 30) => request(`/video-analyzer/jobs?limit=${limit}`),
+  vaJobDetail: (id) => request(`/video-analyzer/jobs/${encodeURIComponent(id)}`),
+  vaAnalyzeUpload: (formData) => request('/video-analyzer/analyze-upload', { method: 'POST', body: formData }),
+  vaAnalyzeUrl: (payload) => request('/video-analyzer/analyze-url', { method: 'POST', body: payload }),
+  vaDeleteJob: (id) => request(`/video-analyzer/jobs/${encodeURIComponent(id)}/delete`, { method: 'POST', body: {} }),
+
   // i18n Translation (cached SQLite)
   i18nTranslate: (texts, target) => request('/i18n/translate', { method: 'POST', body: { texts, target } }),
 };

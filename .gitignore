@@ -193,4 +193,6 @@ server/content_factory_media/
 server/fb_browser_profile/
 server/openfactory_board.db*
 server/i18n_cache.db*
+server/video_analyzer.db*
+server/video_analyzer_media/
 
